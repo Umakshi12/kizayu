@@ -20,13 +20,13 @@ const ICON: Record<string, { name: IconName; color: string; bg: string }> = {
   system: { name: "sparkles", color: colors.warn, bg: colors.warnSoft },
   event: { name: "calendar", color: colors.primary, bg: colors.primarySoft },
   nudge: { name: "sparkles", color: colors.warn, bg: colors.warnSoft },
-  memory: { name: "images", color: "#E0559A", bg: "#FDE7F1" },
+  memory: { name: "images", color: "#E0559A", bg: colors.pinkSoft },
   care: { name: "heart", color: colors.danger, bg: colors.dangerSoft },
   fitness: { name: "walk", color: colors.success, bg: colors.successSoft },
-  chores: { name: "checkbox", color: "#8A5A00", bg: colors.warnSoft },
+  chores: { name: "checkbox", color: colors.warnText, bg: colors.warnSoft },
   study: { name: "school", color: colors.primary, bg: colors.primarySoft },
   meeting: { name: "videocam", color: colors.success, bg: colors.successSoft },
-  money: { name: "wallet", color: "#8A5A00", bg: colors.warnSoft },
+  money: { name: "wallet", color: colors.warnText, bg: colors.warnSoft },
   checkin: { name: "shield-checkmark", color: colors.danger, bg: colors.dangerSoft },
 };
 

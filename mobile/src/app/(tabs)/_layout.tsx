@@ -31,7 +31,7 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontSize: 11, fontFamily: fonts.semibold, marginTop: 2 },
         tabBarStyle: {
           height: barHeight, paddingTop: 8, paddingBottom: bottom,
-          backgroundColor: "#fff", borderTopWidth: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+          backgroundColor: colors.card, borderTopWidth: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28,
           shadowColor: "#0B2533", shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: -6 }, elevation: 16,
           position: "absolute",
         },
@@ -51,7 +51,7 @@ export default function TabLayout() {
               <Pressable onPress={e => { haptic.tap(); props.onPress?.(e); }} accessibilityRole="button" accessibilityLabel="Share a moment"
                 style={({ pressed }) => [{ marginTop: -30, borderRadius: 34, transform: [{ scale: pressed ? 0.94 : 1 }] }, glow]}>
                 <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                  style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: "#fff" }}>
+                  style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: colors.card }}>
                   <Ionicons name="camera" size={27} color="#fff" />
                 </LinearGradient>
               </Pressable>

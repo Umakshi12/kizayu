@@ -51,21 +51,21 @@ export default function Profile() {
     { icon: "people", tint: colors.primary, bg: colors.primarySoft, title: "My Circles", sub: "Family, friends and relatives", href: "/circles" },
     { icon: "pulse", tint: colors.danger, bg: colors.dangerSoft, title: "Health Vault", sub: "Vitals, medicines, records", href: "/health/me" },
     { icon: "medical", tint: colors.success, bg: colors.successSoft, title: "Family Doctor", href: "/doctor" },
-    { icon: "shield-checkmark", tint: "#1E88E5", bg: "#E3F1FD", title: "Safety & Location", href: "/safety" },
-    { icon: "game-controller", tint: "#F07A2B", bg: "#FFEEDF", title: "Games", href: "/games" },
+    { icon: "shield-checkmark", tint: "#1E88E5", bg: colors.blueSoft, title: "Safety & Location", href: "/safety" },
+    { icon: "game-controller", tint: "#F07A2B", bg: colors.orangeSoft, title: "Games", href: "/games" },
   ];
   const account: Row[] = [
     { icon: "notifications", tint: colors.primary, bg: colors.primarySoft, title: "Notifications", href: "/notifications", badge: notifications.data?.unread },
-    { icon: "options", tint: colors.muted, bg: "#EEEDF3", title: "Notification settings", sub: "Choose what reaches you", href: "/notification-settings" },
+    { icon: "options", tint: colors.muted, bg: colors.greySoft, title: "Notification settings", sub: "Choose what reaches you", href: "/notification-settings" },
     { icon: "text", tint: colors.primary, bg: colors.primarySoft, title: t("Appearance and language"), sub: t("Text size, language, simple mode"), href: "/appearance" },
-    { icon: "lock-closed", tint: colors.text, bg: "#EEEDF3", title: "Account & Security", sub: user.hasPassword ? "Password, email, phone" : "Add a password", href: "/account" },
+    { icon: "lock-closed", tint: colors.text, bg: colors.greySoft, title: "Account & Security", sub: user.hasPassword ? "Password, email, phone" : "Add a password", href: "/account" },
     user.doctorId
       ? { icon: "medkit", tint: colors.success, bg: colors.successSoft, title: "Patient messages", sub: "Your doctor inbox", href: "/doctor-inbox" }
       : { icon: "medkit-outline", tint: colors.success, bg: colors.successSoft, title: "I'm a doctor", sub: "Let patients connect with you", href: "/doctor-setup" },
   ];
   const support: Row[] = [
     { icon: "help-buoy", tint: "#0088B8", bg: colors.primarySoft, title: "Help & Support", href: "/help" },
-    { icon: "information-circle", tint: colors.muted, bg: "#EEEDF3", title: `About ${APP_NAME}`, href: "/about" },
+    { icon: "information-circle", tint: colors.muted, bg: colors.greySoft, title: `About ${APP_NAME}`, href: "/about" },
   ];
 
   return (

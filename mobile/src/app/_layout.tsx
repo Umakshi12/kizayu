@@ -11,7 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../auth";
 import { UiProvider, useUi } from "../uiPrefs";
 import { NotificationsBridge, RemindersBridge } from "../components/NotificationsBridge";
-import { colors } from "../theme";
+import { colors, isDarkTheme } from "../theme";
 
 // Only the five weights the app uses (loading the package index would bundle all 14 files).
 const FONT_FILES = {
@@ -134,7 +134,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <StatusBar style="dark" />
+          <StatusBar style={isDarkTheme() ? "light" : "dark"} />
           {/* If a font fails to load, carry on with the system font rather than blocking the app. */}
           <UiProvider>
             <WebFrame>

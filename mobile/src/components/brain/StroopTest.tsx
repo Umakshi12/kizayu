@@ -60,7 +60,7 @@ export default function StroopTest({ seed, onFinish }: { seed: number; onFinish:
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
         {STROOP_COLORS.map(c => (
           <Pressable key={c.name} onPress={() => answer(c.name)} disabled={ms === 0} accessibilityRole="button" accessibilityLabel={c.name}
-            style={({ pressed }) => [{ width: "30%", height: 56, borderRadius: radius.md, backgroundColor: "#fff", borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }, shadow, pressed && { opacity: 0.7 }]}>
+            style={({ pressed }) => [{ width: "30%", height: 56, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }, shadow, pressed && { opacity: 0.7 }]}>
             <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>{c.name}</Text>
           </Pressable>
         ))}

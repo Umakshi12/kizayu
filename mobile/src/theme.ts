@@ -1,7 +1,10 @@
+import { Appearance, DevSettings, Platform } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import * as Updates from "expo-updates";
 // Kizayu design tokens, matched to the logo: electric cyan on deep black.
 // Cyan is the accent (icons, links, highlights); deep ink gradients carry white text, so contrast stays high.
 
-export const colors = {
+const LIGHT = {
   primary: "#0088B8",      // readable cyan for text, icons and borders on white
   primaryDark: "#00668C",
   primarySoft: "#DDF5FC",
@@ -23,10 +26,33 @@ export const colors = {
   dangerSoft: "#FDE8EC",
   gold: "#FFC845",
   scrim: "rgba(10, 13, 18, 0.55)",
+  // soft tints and text-on-tint colours that used to be written inline
+  pinkSoft: "#FDE7F1",
+  greySoft: "#EEEDF3",
+  blueSoft: "#E3F1FD",
+  violetSoft: "#EEEDFF",
+  orangeSoft: "#FFEEDF",
+  warnText: "#8A5A00",
+  successText: "#0E7D4B",
+  inputFocus: "#FBFEFF",
 };
 
+/** Dark mode: deep blue-black surfaces, brighter cyan so it stays readable, softer tints. */
+const DARK: typeof LIGHT = {
+  primary: "#2EC5F0", primaryDark: "#8BE2F8", primarySoft: "#0E3242", primaryTint: "#0B2430", accent: "#00D4FF",
+  ink: "#1C6E8A", bg: "#070B10", card: "#111821", text: "#E8EEF3", muted: "#97A6B4", faint: "#5C6B78", border: "#223040",
+  hairline: "rgba(46, 197, 240, 0.14)", success: "#2FD08A", successSoft: "#0F2E22", warn: "#FFB938", warnSoft: "#33270C",
+  danger: "#FF6B86", dangerSoft: "#3A1520", gold: "#FFC845", scrim: "rgba(0, 0, 0, 0.7)",
+  pinkSoft: "#3A1A2A", greySoft: "#1B2430", blueSoft: "#10263A", violetSoft: "#1E1C3A", orangeSoft: "#3A2614",
+  warnText: "#FFCF70", successText: "#7FE8B4", inputFocus: "#0F1E28",
+};
+
+/** The live palette. Screens read it while drawing, so switching the theme and redrawing changes every screen. */
+export const colors = { ...LIGHT };
+
+
 /** Gradient stops (top-left → bottom-right). */
-export const gradients = {
+const LIGHT_GRADIENTS = {
   primary: ["#1A2430", "#0E151D", "#05080C"] as const,   // ink buttons with white text
   hero: ["#0A0D12", "#0B1F2B", "#00506A"] as const,       // black fading into deep cyan
   premium: ["#05080C", "#0D1B26", "#006E8F"] as const,
@@ -37,6 +63,12 @@ export const gradients = {
   sunrise: ["#FFB36B", "#FF7A9C"] as const,
   ocean: ["#3FD8FF", "#0088B8"] as const,
 };
+const DARK_GRADIENTS: typeof LIGHT_GRADIENTS = {
+  ...LIGHT_GRADIENTS,
+  primary: ["#1E86A6", "#146E8C", "#0C5670"] as unknown as typeof LIGHT_GRADIENTS.primary, // teal buttons stand out on dark backgrounds
+  screen: ["#070B10", "#0A121A", "#070B10"] as unknown as typeof LIGHT_GRADIENTS.screen,
+};
+export const gradients = { ...LIGHT_GRADIENTS };
 
 export const radius = { xs: 8, sm: 12, md: 18, lg: 24, xl: 30, pill: 999 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
@@ -59,7 +91,7 @@ export const type = {
 };
 
 export const shadow = {
-  shadowColor: "#0B2533",
+  shadowColor: "#000000",
   shadowOpacity: 0.07,
   shadowRadius: 18,
   shadowOffset: { width: 0, height: 8 },
@@ -77,3 +109,40 @@ export const glow = {
 
 export const statusColor = (s: string) =>
   s === "Busy" ? colors.warn : s === "All good" || s === "Active" ? colors.success : colors.faint;
+
+// ---------------------------------------------------------------- choosing light or dark
+// The theme is decided once, when the app starts and before any screen code runs, so every colour (including colour
+// lists defined at the top of files) is right. Changing it saves the choice and restarts the app's screens.
+export type ThemePref = "system" | "light" | "dark";
+const THEME_KEY = "kz_theme";
+
+function readPref(): ThemePref {
+  try {
+    const v = Platform.OS === "web" ? globalThis.localStorage?.getItem(THEME_KEY) : SecureStore.getItem(THEME_KEY);
+    return v === "light" || v === "dark" ? v : "system";
+  } catch { return "system"; }
+}
+
+const pref = readPref();
+const dark = pref === "dark" || (pref === "system" && Appearance.getColorScheme() === "dark");
+if (dark) { Object.assign(colors, DARK); Object.assign(gradients, DARK_GRADIENTS); }
+
+export const isDarkTheme = () => dark;
+export const themePref = () => pref;
+
+async function restartScreens() {
+  if (Platform.OS === "web") { globalThis.location?.reload(); return; }
+  try { await Updates.reloadAsync(); } catch { DevSettings.reload(); }
+}
+
+/** Save the choice and restart the screens so every colour switches. */
+export async function setThemePref(p: ThemePref) {
+  try { if (Platform.OS === "web") globalThis.localStorage?.setItem(THEME_KEY, p); else SecureStore.setItem(THEME_KEY, p); } catch { /* keep going */ }
+  const nextDark = p === "dark" || (p === "system" && Appearance.getColorScheme() === "dark");
+  if (nextDark !== dark) await restartScreens();
+}
+
+// Following the phone: if it switches between light and dark while the app is open, follow along.
+if (pref === "system") {
+  Appearance.addChangeListener(({ colorScheme }) => { if ((colorScheme === "dark") !== dark) void restartScreens(); });
+}

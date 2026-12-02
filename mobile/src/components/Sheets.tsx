@@ -32,10 +32,10 @@ export function ActionSheet({ visible, title, actions, onClose }: { visible: boo
   return (
     <Backdrop visible={visible} onClose={onClose}>
       {title && <Text style={{ fontWeight: "800", fontSize: 17, marginBottom: 10, marginLeft: 4 }}>{title}</Text>}
-      <View style={{ backgroundColor: "#fff", borderRadius: radius.lg, overflow: "hidden" }}>
+      <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, overflow: "hidden" }}>
         {actions.map((a, i) => (
           <Pressable key={a.label} onPress={() => { haptic.tap(); onClose(); setTimeout(a.onPress, 250); }}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, paddingHorizontal: 18, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, backgroundColor: pressed ? colors.primaryTint : "#fff" })}>
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, paddingHorizontal: 18, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, backgroundColor: pressed ? colors.primaryTint : colors.card })}>
             <Ionicons name={a.icon} size={21} color={a.destructive ? colors.danger : colors.text} />
             <Text style={{ fontWeight: "600", fontSize: 16, color: a.destructive ? colors.danger : colors.text }}>{a.label}</Text>
           </Pressable>
@@ -78,7 +78,7 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget | null; 
     <Backdrop visible={!!target} onClose={close}>
       <Text style={{ fontWeight: "800", fontSize: 20 }}>Report {target?.label}</Text>
       <Text style={{ color: colors.muted, marginTop: 4, marginBottom: 14 }}>Reports are private. The person won't know who reported them.</Text>
-      <View style={{ backgroundColor: "#fff", borderRadius: radius.lg, overflow: "hidden" }}>
+      <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, overflow: "hidden" }}>
         {REASONS.map((r, i) => (
           <Pressable key={r.id} onPress={() => { haptic.select(); setReason(r.id); }} accessibilityRole="radio" accessibilityState={{ selected: reason === r.id }}
             style={{ flexDirection: "row", alignItems: "center", paddingVertical: 15, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
@@ -88,7 +88,7 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget | null; 
         ))}
       </View>
       <TextInput value={details} onChangeText={setDetails} placeholder="Add details (optional)" multiline maxLength={1000}
-        style={{ backgroundColor: "#fff", borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, padding: 14, minHeight: 70, marginTop: 12, textAlignVertical: "top" }} />
+        style={{ backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, padding: 14, minHeight: 70, marginTop: 12, textAlignVertical: "top" }} />
       <Button title="Send report" variant="danger" onPress={send} loading={busy} disabled={!reason} style={{ marginTop: 14 }} />
     </Backdrop>
   );

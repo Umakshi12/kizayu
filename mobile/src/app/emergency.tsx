@@ -40,7 +40,7 @@ function Hero({ name, avatar, info }: { name?: string; avatar?: string | null; i
           <Text style={{ color: "#fff", fontWeight: "800", fontSize: 20 }} numberOfLines={1}>{name}</Text>
           <Text style={{ color: "rgba(255,255,255,0.75)", marginTop: 2 }}>Medical ID</Text>
         </View>
-        <View style={{ width: 68, height: 68, borderRadius: 20, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 68, height: 68, borderRadius: 20, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: colors.muted, fontSize: 10, fontWeight: "700", letterSpacing: 1 }}>BLOOD</Text>
           <Text style={{ color: info.bloodGroup ? colors.danger : colors.faint, fontSize: 26, fontWeight: "800", lineHeight: 30 }}>{info.bloodGroup || "·"}</Text>
         </View>

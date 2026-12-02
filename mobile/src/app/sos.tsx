@@ -337,7 +337,7 @@ export default function Sos() {
   return shell(
     <ScrollView contentContainerStyle={{ paddingBottom: 28, maxWidth: 560, width: "100%", alignSelf: "center" }}>
       <View style={{ backgroundColor: colors.danger, paddingHorizontal: 18, paddingVertical: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Pulse><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: "#fff" }} /></Pulse>
+        <Pulse><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.card }} /></Pulse>
         <Text style={{ color: "#fff", fontWeight: "800", fontSize: 17, flex: 1, letterSpacing: 0.4 }}>SOS ACTIVE</Text>
         <Text style={{ color: "#fff", fontWeight: "700", fontSize: 17 }}>{elapsed}</Text>
       </View>

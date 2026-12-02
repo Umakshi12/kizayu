@@ -64,7 +64,7 @@ export default function ExpenseAdd() {
     <Screen>
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 8, gap: 12 }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/expenses"))} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}
-          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
+          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="close" size={22} color={colors.text} />
         </Pressable>
         <Text style={{ flex: 1, fontSize: 20, fontWeight: "800" }}>{editing ? "Edit expense" : "Add expense"}</Text>
@@ -95,7 +95,7 @@ export default function ExpenseAdd() {
               const on = category === c.id;
               return (
                 <Pressable key={c.id} onPress={() => { haptic.select(); setCategory(c.id); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={c.label}
-                  style={{ width: "23%", alignItems: "center", paddingVertical: 10, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.color : colors.border, backgroundColor: on ? `${c.color}14` : "#fff", gap: 4 }}>
+                  style={{ width: "23%", alignItems: "center", paddingVertical: 10, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.color : colors.border, backgroundColor: on ? `${c.color}14` : colors.card, gap: 4 }}>
                   <Ionicons name={c.icon} size={22} color={c.color} />
                   <Text style={{ fontSize: 11, fontWeight: "700" }} numberOfLines={1}>{c.label}</Text>
                 </Pressable>
@@ -106,12 +106,12 @@ export default function ExpenseAdd() {
           <Text style={{ fontWeight: "800", marginBottom: 8 }}>What was it for? (optional)</Text>
           <TextInput value={note} onChangeText={setNote} placeholder={`e.g. ${catMeta(category).id === "food" ? "Lunch with friends" : catMeta(category).id === "transport" ? "Uber to college" : "Name of the spend"}`} placeholderTextColor={colors.faint} maxLength={80}
             accessibilityLabel="What was it for" returnKeyType="done" onSubmitEditing={() => valid && save.mutate(false)}
-            style={{ height: 50, borderRadius: radius.md, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, fontSize: 16, color: colors.text, marginBottom: 16 }} />
+            style={{ height: 50, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, fontSize: 16, color: colors.text, marginBottom: 16 }} />
 
           <View style={{ flexDirection: "row", gap: 8, marginBottom: 22 }}>
             {[{ k: localDay(), l: "Today" }, { k: localDay(-1), l: "Yesterday" }, { k: localDay(-2), l: "2 days ago" }].map(o => (
               <Pressable key={o.k} onPress={() => { haptic.select(); setDay(o.k); }} accessibilityRole="button" accessibilityState={{ selected: day === o.k }}
-                style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: radius.pill, backgroundColor: day === o.k ? colors.ink : "#fff", borderWidth: 1, borderColor: day === o.k ? colors.ink : colors.border }}>
+                style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: radius.pill, backgroundColor: day === o.k ? colors.ink : colors.card, borderWidth: 1, borderColor: day === o.k ? colors.ink : colors.border }}>
                 <Text style={{ fontWeight: "700", fontSize: 13, color: day === o.k ? "#fff" : colors.text }}>{o.l}</Text>
               </Pressable>
             ))}

@@ -48,7 +48,7 @@ function Bubble({ m }: { m: BuddyMessage }) {
   const safety = m.source === "safety";
   return (
     <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "86%", marginBottom: 10 }}>
-      <View style={{ borderRadius: radius.md, borderBottomRightRadius: mine ? 4 : radius.md, borderBottomLeftRadius: mine ? radius.md : 4, overflow: "hidden", backgroundColor: mine ? colors.ink : safety ? colors.dangerSoft : "#fff", borderWidth: mine ? 0 : 1, borderColor: safety ? colors.danger : colors.border, paddingHorizontal: 14, paddingVertical: 10 }}>
+      <View style={{ borderRadius: radius.md, borderBottomRightRadius: mine ? 4 : radius.md, borderBottomLeftRadius: mine ? radius.md : 4, overflow: "hidden", backgroundColor: mine ? colors.ink : safety ? colors.dangerSoft : colors.card, borderWidth: mine ? 0 : 1, borderColor: safety ? colors.danger : colors.border, paddingHorizontal: 14, paddingVertical: 10 }}>
         <Text selectable style={{ color: mine ? "#fff" : colors.text, lineHeight: 21 }}>{m.text}</Text>
       </View>
     </View>
@@ -58,7 +58,7 @@ function Bubble({ m }: { m: BuddyMessage }) {
 function TeaserCard({ t, onPick }: { t: Teaser; onPick: (i: number) => void }) {
   const done = t.picked !== null;
   return (
-    <View style={{ alignSelf: "flex-start", width: "92%", marginBottom: 12, backgroundColor: "#fff", borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8 }}>
+    <View style={{ alignSelf: "flex-start", width: "92%", marginBottom: 12, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <Ionicons name="bulb" size={16} color={colors.warn} /><Text style={{ fontWeight: "800", fontSize: 12, color: colors.muted }}>BRAIN TEASER</Text>
       </View>
@@ -67,7 +67,7 @@ function TeaserCard({ t, onPick }: { t: Teaser; onPick: (i: number) => void }) {
         const right = done && i === t.q.answerIndex, wrong = done && t.picked === i && i !== t.q.answerIndex;
         return (
           <Pressable key={i} disabled={done} onPress={() => onPick(i)} accessibilityRole="button" accessibilityLabel={`Option ${o}`}
-            style={{ borderRadius: radius.sm, borderWidth: 1.5, borderColor: right ? colors.success : wrong ? colors.danger : colors.border, backgroundColor: right ? colors.successSoft : wrong ? colors.dangerSoft : "#fff", paddingHorizontal: 12, paddingVertical: 10 }}>
+            style={{ borderRadius: radius.sm, borderWidth: 1.5, borderColor: right ? colors.success : wrong ? colors.danger : colors.border, backgroundColor: right ? colors.successSoft : wrong ? colors.dangerSoft : colors.card, paddingHorizontal: 12, paddingVertical: 10 }}>
             <Text style={{ fontWeight: "600" }}>{o}</Text>
           </Pressable>
         );
@@ -146,18 +146,18 @@ export default function Buddy() {
               </ScrollView>
               {chat.data?.mode === "scripted" && (
                 <View style={{ flexDirection: "row", gap: 8, backgroundColor: colors.warnSoft, borderRadius: radius.sm, padding: 10, marginBottom: 12 }}>
-                  <Ionicons name="information-circle" size={18} color="#8A5A00" />
-                  <Text style={{ flex: 1, color: "#8A5A00", fontSize: 12, lineHeight: 17 }}>Simple mode: the buddy answers from your plan, deadlines and streak. Full AI replies switch on when a model is connected.</Text>
+                  <Ionicons name="information-circle" size={18} color={colors.warnText} />
+                  <Text style={{ flex: 1, color: colors.warnText, fontSize: 12, lineHeight: 17 }}>Simple mode: the buddy answers from your plan, deadlines and streak. Full AI replies switch on when a model is connected.</Text>
                 </View>
               )}
               {items.length === 0 && !pending && (
-                <View style={{ alignSelf: "flex-start", maxWidth: "86%", backgroundColor: "#fff", borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 10 }}>
+                <View style={{ alignSelf: "flex-start", maxWidth: "86%", backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 10 }}>
                   <Text style={{ lineHeight: 21 }}>Hi {first}! I'm your study buddy. Tell me how you're feeling, ask me to plan your day, quiz you, or explain a topic.</Text>
                 </View>
               )}
               {items.map(it => it.kind === "msg" ? <Bubble key={it.m.id} m={it.m} /> : <TeaserCard key={it.t.key} t={it.t} onPick={i => pick(it.t.key, i)} />)}
               {pending && <Bubble m={{ id: "pending", role: "user", text: pending, mood: null, source: null, createdAt: "" }} />}
-              {send.isPending && <View style={{ alignSelf: "flex-start", backgroundColor: "#fff", borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 10 }}><Ionicons name="ellipsis-horizontal" size={22} color={colors.muted} /></View>}
+              {send.isPending && <View style={{ alignSelf: "flex-start", backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 10 }}><Ionicons name="ellipsis-horizontal" size={22} color={colors.muted} /></View>}
             </ScrollView>
 
             <View style={{ paddingHorizontal: 16, paddingBottom: 12, paddingTop: 6, maxWidth: 560, width: "100%", alignSelf: "center", gap: 8 }}>
@@ -173,7 +173,7 @@ export default function Buddy() {
               ) : (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <TextInput value={text} onChangeText={setText} placeholder="Message your buddy" placeholderTextColor={colors.faint} maxLength={500} onSubmitEditing={() => go(text)} returnKeyType="send" accessibilityLabel="Message your buddy"
-                    style={{ flex: 1, minHeight: 48, borderRadius: radius.pill, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, color: colors.text, fontSize: 15 }} />
+                    style={{ flex: 1, minHeight: 48, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 18, color: colors.text, fontSize: 15 }} />
                   <Pressable onPress={() => go(text)} disabled={!text.trim() || send.isPending} accessibilityRole="button" accessibilityLabel="Send"
                     style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink, opacity: !text.trim() || send.isPending ? 0.4 : 1 }}>
                     <Ionicons name="arrow-up" size={22} color="#fff" />

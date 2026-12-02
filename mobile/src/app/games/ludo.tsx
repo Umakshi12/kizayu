@@ -74,11 +74,11 @@ function Board({ s, size, onToken }: { s: L.LudoState; size: number; onToken: (i
   });
 
   return (
-    <View style={{ width: size, height: size, alignSelf: "center", backgroundColor: "#fff", borderRadius: 8, overflow: "hidden", borderWidth: 2, borderColor: "#C6D6DF" }}>
+    <View style={{ width: size, height: size, alignSelf: "center", backgroundColor: colors.card, borderRadius: 8, overflow: "hidden", borderWidth: 2, borderColor: "#C6D6DF" }}>
       {/* yards */}
       {[[0, 0], [0, 9], [9, 9], [9, 0]].map(([r, c], color) => (
         <View key={`y${color}`} style={{ position: "absolute", left: c * cell, top: r * cell, width: 6 * cell, height: 6 * cell, backgroundColor: L.COLORS[color], padding: cell * 0.7 }}>
-          <View style={{ flex: 1, backgroundColor: "#fff", borderRadius: cell * 0.6, opacity: s.players.includes(color) ? 1 : 0.5 }} />
+          <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: cell * 0.6, opacity: s.players.includes(color) ? 1 : 0.5 }} />
         </View>
       ))}
       {/* track + home columns */}

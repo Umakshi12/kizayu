@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { showError } from "../alert";
@@ -6,7 +7,7 @@ import { useUi } from "../uiPrefs";
 import { t, type UiPrefs } from "../ui";
 import { Text } from "../components/Text";
 import { Card, Header, Screen, SectionHeader } from "../components/ui";
-import { colors, radius } from "../theme";
+import { colors, radius, setThemePref, themePref, type ThemePref } from "../theme";
 
 const ROLES: { id: NonNullable<UiPrefs["role"]>; label: string }[] = [
   { id: "parent", label: "A parent" }, { id: "student", label: "A student" }, { id: "elder", label: "A grandparent" }, { id: "other", label: "Someone else" },
@@ -25,6 +26,7 @@ function Option({ on, label, onPress }: { on: boolean; label: string; onPress: (
 /** Change language, text size, simple mode and role at any time. */
 export default function Appearance() {
   const { prefs, save } = useUi();
+  const [theme, setTheme] = useState<ThemePref>(themePref());
   const set = (p: Partial<UiPrefs>) => save(p).catch(e => showError("Couldn't save", e));
   return (
     <Screen>
@@ -37,11 +39,19 @@ export default function Appearance() {
         </Card>
         <Text style={{ color: colors.faint, fontSize: 11, marginTop: 6 }}>Hindi covers the main screens. Other screens still show English for now.</Text>
 
+        <SectionHeader title={t("Theme")} />
+        <Card style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+          {([["system", "Same as my phone"], ["light", "Light"], ["dark", "Dark"]] as [ThemePref, string][]).map(([v, label]) => (
+            <Option key={v} on={theme === v} label={t(label)} onPress={() => { setTheme(v); void setThemePref(v); }} />
+          ))}
+        </Card>
+        <Text style={{ color: colors.faint, fontSize: 11, marginTop: 6 }}>{t("The app restarts for a moment to switch colours.")}</Text>
+
         <SectionHeader title={t("Text size")} />
         <View style={{ flexDirection: "row", gap: 10 }}>
           {(["normal", "large"] as const).map(v => (
             <Pressable key={v} onPress={() => { haptic.select(); void set({ textSize: v }); }} accessibilityRole="radio" accessibilityState={{ selected: prefs.textSize === v }}
-              style={{ flex: 1, alignItems: "center", paddingVertical: 16, borderRadius: radius.lg, borderWidth: 2, borderColor: prefs.textSize === v ? colors.primary : colors.border, backgroundColor: prefs.textSize === v ? colors.primaryTint : "#fff" }}>
+              style={{ flex: 1, alignItems: "center", paddingVertical: 16, borderRadius: radius.lg, borderWidth: 2, borderColor: prefs.textSize === v ? colors.primary : colors.border, backgroundColor: prefs.textSize === v ? colors.primaryTint : colors.card }}>
               <Text style={{ fontSize: v === "large" ? 26 : 20, fontWeight: "800" }}>Aa</Text>
               <Text style={{ fontWeight: "700", marginTop: 4 }}>{t(v === "large" ? "Large" : "Normal")}</Text>
             </Pressable>

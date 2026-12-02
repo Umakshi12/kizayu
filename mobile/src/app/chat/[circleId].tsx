@@ -26,7 +26,7 @@ function Bubble({ m, mine, showName, onMenu }: { m: Message; mine: boolean; show
       {!mine && <Avatar uri={m.user.avatarUrl} name={m.user.name} size={30} />}
       <View style={{ flexShrink: 1 }}>
         {!mine && showName && <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 2 }}>{m.user.name}</Text>}
-        <View style={{ backgroundColor: mine ? "transparent" : "#fff", borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, padding: 11, overflow: "hidden", borderWidth: mine ? 0 : 1, borderColor: colors.hairline }}>
+        <View style={{ backgroundColor: mine ? "transparent" : colors.card, borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, padding: 11, overflow: "hidden", borderWidth: mine ? 0 : 1, borderColor: colors.hairline }}>
           {mine && <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
           {m.imageUrl && <Image source={{ uri: mediaUrl(m.imageUrl) }} style={{ width: 220, height: 160, borderRadius: radius.sm, marginBottom: m.text ? 6 : 0 }} />}
           {m.text ? (

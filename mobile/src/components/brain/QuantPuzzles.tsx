@@ -55,7 +55,7 @@ export default function QuantPuzzles({ seed, onFinish }: { seed: number; onFinis
         {q.options.map((o, i) => {
           const showRight = answered && i === q.answerIndex;
           const showWrong = answered && picked === i && i !== q.answerIndex;
-          const bg = showRight ? colors.successSoft : showWrong ? colors.dangerSoft : "#fff";
+          const bg = showRight ? colors.successSoft : showWrong ? colors.dangerSoft : colors.card;
           const border = showRight ? colors.success : showWrong ? colors.danger : colors.border;
           return (
             <Pressable key={i} onPress={() => choose(i)} disabled={answered} accessibilityRole="button" accessibilityLabel={`Option ${o}`}
@@ -70,7 +70,7 @@ export default function QuantPuzzles({ seed, onFinish }: { seed: number; onFinis
 
       {answered && (
         <Card style={{ marginTop: 16, backgroundColor: colors.primaryTint }}>
-          <Text style={{ fontWeight: "800", marginBottom: 6, color: right ? "#0E7D4B" : "#B3263F" }}>{right ? "Correct" : "Not quite"}</Text>
+          <Text style={{ fontWeight: "800", marginBottom: 6, color: right ? colors.successText : "#B3263F" }}>{right ? "Correct" : "Not quite"}</Text>
           <Text style={{ lineHeight: 22 }}>{q.explain}</Text>
         </Card>
       )}

@@ -27,7 +27,7 @@ const SLIDES: { title: string; text: string; icon: IconName; grad: readonly [str
 function Choice({ on, title, sub, icon, onPress }: { on: boolean; title: string; sub?: string; icon?: IconName; onPress: () => void }) {
   return (
     <Pressable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={title}
-      style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: radius.lg, borderWidth: 2, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primaryTint : "#fff", marginBottom: 10 }}>
+      style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: radius.lg, borderWidth: 2, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primaryTint : colors.card, marginBottom: 10 }}>
       {icon && <IconTile icon={icon} size={44} />}
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: "800", fontSize: 17 }}>{title}</Text>
@@ -106,7 +106,7 @@ export default function Welcome() {
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 20 }}>
               {[false, true].map(v => (
                 <Pressable key={String(v)} onPress={() => { haptic.select(); setLarge(v); }} accessibilityRole="radio" accessibilityState={{ selected: large === v }}
-                  style={{ flex: 1, alignItems: "center", paddingVertical: 18, borderRadius: radius.lg, borderWidth: 2, borderColor: large === v ? colors.primary : colors.border, backgroundColor: large === v ? colors.primaryTint : "#fff" }}>
+                  style={{ flex: 1, alignItems: "center", paddingVertical: 18, borderRadius: radius.lg, borderWidth: 2, borderColor: large === v ? colors.primary : colors.border, backgroundColor: large === v ? colors.primaryTint : colors.card }}>
                   <Text style={{ fontSize: v ? 30 : 22, fontWeight: "800" }}>Aa</Text>
                   <Text style={{ fontWeight: "700", marginTop: 4 }}>{t(v ? "Large" : "Normal")}</Text>
                 </Pressable>

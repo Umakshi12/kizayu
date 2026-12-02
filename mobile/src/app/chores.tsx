@@ -124,7 +124,7 @@ export default function Chores() {
                   <SectionHeader title="Rewards to hand over" />
                   {b.claims.map(c => (
                     <Card key={c.id} style={{ marginBottom: 8, padding: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                      <IconTile icon="gift" size={38} color="#E0559A" bg="#FDE7F1" />
+                      <IconTile icon="gift" size={38} color="#E0559A" bg={colors.pinkSoft} />
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontWeight: "700" }} numberOfLines={1}>{c.title}</Text>
                         <Text style={{ color: colors.muted, fontSize: 12 }}>{c.user?.name} · {c.cost} pts</Text>
@@ -162,7 +162,7 @@ export default function Chores() {
                 <Card><Empty compact icon="gift-outline" title="No rewards yet" text={isOwner ? "Add things points can buy: screen time, a treat, a day out." : "A parent can add rewards you can spend points on."} /></Card>
               ) : b.rewards.map(r => (
                 <Card key={r.id} style={{ marginBottom: 8, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 }}>
-                  <IconTile icon="gift" size={42} color="#E0559A" bg="#FDE7F1" />
+                  <IconTile icon="gift" size={42} color="#E0559A" bg={colors.pinkSoft} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: "700", fontSize: 16 }} numberOfLines={1}>{r.title}</Text>
                     <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{r.cost} points</Text>

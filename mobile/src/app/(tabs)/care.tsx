@@ -17,7 +17,7 @@ import type { Circle, Pulse, Status } from "../../types";
 const EVENT_ICON: Record<string, { name: IconName; color: string; bg: string }> = {
   completed: { name: "checkmark-circle", color: colors.success, bg: colors.successSoft },
   appointment: { name: "calendar", color: colors.primary, bg: colors.primarySoft },
-  photo: { name: "image", color: "#E0559A", bg: "#FDE7F1" },
+  photo: { name: "image", color: "#E0559A", bg: colors.pinkSoft },
   alert: { name: "warning", color: colors.warn, bg: colors.warnSoft },
 };
 

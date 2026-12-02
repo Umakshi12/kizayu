@@ -83,10 +83,10 @@ export default function Search() {
     <Screen>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8}
-          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }}>
+          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: radius.pill, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 }}>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput value={text} onChangeText={setText} autoFocus placeholder="Search Kizayu" placeholderTextColor={colors.faint} returnKeyType="search" accessibilityLabel="Search Kizayu"
             style={{ flex: 1, fontSize: 16, color: colors.text, height: 46 }} />

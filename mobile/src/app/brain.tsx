@@ -14,8 +14,8 @@ import type { BrainBoardRow, BrainDaily, BrainGame, BrainStats } from "../types"
 const GAMES: { id: BrainGame; title: string; desc: string; icon: IconName; color: string; bg: string }[] = [
   { id: "math", title: "Mental Math Sprint", desc: "Quick sums that get harder as you go", icon: "calculator", color: colors.primary, bg: colors.primarySoft },
   { id: "matrix", title: "Memory Matrix", desc: "Remember where the tiles lit up", icon: "grid", color: "#6A4DFF", bg: "#EEE9FF" },
-  { id: "stroop", title: "Focus Test", desc: "Name the ink colour, ignore the word", icon: "color-palette", color: "#E0559A", bg: "#FDE7F1" },
-  { id: "quant", title: "Quant Puzzles", desc: "Number and logic puzzles with explanations", icon: "bulb", color: "#8A5A00", bg: colors.warnSoft },
+  { id: "stroop", title: "Focus Test", desc: "Name the ink colour, ignore the word", icon: "color-palette", color: "#E0559A", bg: colors.pinkSoft },
+  { id: "quant", title: "Quant Puzzles", desc: "Number and logic puzzles with explanations", icon: "bulb", color: colors.warnText, bg: colors.warnSoft },
 ];
 
 const play = (game: BrainGame, daily: boolean) =>

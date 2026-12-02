@@ -51,7 +51,7 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
           {SUGGESTIONS.map(s => (
             <Pressable key={s.title} onPress={() => { haptic.select(); setTitle(s.title); setIcon(s.icon); setTarget(s.target ?? 1); }}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: title === s.title ? colors.primarySoft : "#fff", borderWidth: 1, borderColor: title === s.title ? colors.primary : colors.border }}>
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: title === s.title ? colors.primarySoft : colors.card, borderWidth: 1, borderColor: title === s.title ? colors.primary : colors.border }}>
               <Ionicons name={s.icon} size={14} color={colors.primary} /><Text style={{ fontWeight: "600", fontSize: 13 }}>{s.title}</Text>
             </Pressable>
           ))}
@@ -61,7 +61,7 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
         {HABIT_ICONS.map(n => (
           <Pressable key={n} onPress={() => { haptic.select(); setIcon(n); }} accessibilityLabel={`Icon ${n}`}
-            style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: icon === n ? colors.primarySoft : "#fff", borderWidth: 2, borderColor: icon === n ? colors.primary : colors.border }}>
+            style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: icon === n ? colors.primarySoft : colors.card, borderWidth: 2, borderColor: icon === n ? colors.primary : colors.border }}>
             <Ionicons name={n} size={20} color={icon === n ? colors.primary : colors.muted} />
           </Pressable>
         ))}
@@ -84,7 +84,7 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
     </Backdrop>
   );
 }
-const step = { width: 40, height: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border };
+const step = { width: 40, height: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border };
 
 function HabitRow({ h, onEdit }: { h: Habit; onEdit: () => void }) {
   const qc = useQueryClient();
@@ -106,7 +106,7 @@ function HabitRow({ h, onEdit }: { h: Habit; onEdit: () => void }) {
             <Text style={{ fontWeight: "700", fontSize: 16 }} numberOfLines={1}>{h.title}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 }}>
               <Ionicons name="flame" size={14} color={h.streak ? colors.warn : colors.faint} />
-              <Text style={{ color: h.streak ? "#8A5A00" : colors.muted, fontSize: 12, fontWeight: "600" }}>
+              <Text style={{ color: h.streak ? colors.warnText : colors.muted, fontSize: 12, fontWeight: "600" }}>
                 {h.streak ? `${h.streak} day${h.streak > 1 ? "s" : ""} in a row` : "Start your streak today"}
               </Text>
             </View>
@@ -114,7 +114,7 @@ function HabitRow({ h, onEdit }: { h: Habit; onEdit: () => void }) {
         </Pressable>
         <Pressable onPress={press} disabled={tick.isPending} accessibilityRole="button"
           accessibilityLabel={h.doneToday ? `Undo ${h.title}` : h.target > 1 ? `Add one to ${h.title}` : `Mark ${h.title} done`}
-          style={{ minWidth: 52, height: 52, paddingHorizontal: 6, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: h.doneToday ? colors.success : "#fff", borderWidth: 2, borderColor: h.doneToday ? colors.success : colors.primary }}>
+          style={{ minWidth: 52, height: 52, paddingHorizontal: 6, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: h.doneToday ? colors.success : colors.card, borderWidth: 2, borderColor: h.doneToday ? colors.success : colors.primary }}>
           {h.doneToday ? <Ionicons name="checkmark" size={26} color="#fff" /> : h.target > 1
             ? <Text style={{ fontWeight: "800", color: colors.primary }}>{h.todayCount}/{h.target}</Text>
             : <Ionicons name="add" size={26} color={colors.primary} />}

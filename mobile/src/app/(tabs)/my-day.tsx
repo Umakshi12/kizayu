@@ -183,7 +183,7 @@ export default function MyDay() {
             </View>
           </View>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.22)", marginTop: 16, overflow: "hidden" }}>
-            <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: "#fff" }} />
+            <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: colors.card }} />
           </View>
         </GradientCard>
 
@@ -192,7 +192,7 @@ export default function MyDay() {
             const on = d.key === selected;
             return (
               <Pressable key={d.key} onPress={() => { haptic.select(); setSelected(d.key); }}
-                style={{ flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: radius.md, overflow: "hidden", backgroundColor: on ? "transparent" : "#fff", borderWidth: on ? 0 : 1, borderColor: colors.hairline }}>
+                style={{ flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: radius.md, overflow: "hidden", backgroundColor: on ? "transparent" : colors.card, borderWidth: on ? 0 : 1, borderColor: colors.hairline }}>
                 {on && <LinearGradient colors={gradients.primary} style={StyleSheet.absoluteFill} />}
                 <Text style={{ color: on ? "rgba(255,255,255,0.85)" : colors.muted, fontWeight: "600", fontSize: 12 }}>{d.dow}</Text>
                 <Text style={{ color: on ? "#fff" : colors.text, fontWeight: "800", fontSize: 19, marginTop: 2 }}>{d.num}</Text>

@@ -34,7 +34,7 @@ function AddBill({ circleId, members, visible, onClose }: { circleId: string; me
     <Backdrop visible={visible} onClose={onClose}>
       <Text style={{ fontSize: 22, fontWeight: "800", marginBottom: 12 }}>Add a shared bill</Text>
       <Field label="What was it?" value={title} onChangeText={setTitle} placeholder="Dinner, electricity, trip cab" maxLength={60} autoCapitalize="sentences" />
-      <View style={{ flexDirection: "row", alignItems: "center", height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", paddingHorizontal: 14, marginBottom: 14 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 14, marginBottom: 14 }}>
         <Text style={{ fontSize: 20, fontWeight: "800", marginRight: 6 }}>₹</Text>
         <TextInput value={amount} onChangeText={t => setAmount(t.replace(/[^\d.]/g, "").slice(0, 10))} keyboardType="decimal-pad" placeholder="1200" placeholderTextColor={colors.faint} accessibilityLabel="Amount" style={{ flex: 1, fontSize: 20, fontWeight: "700", color: colors.text }} />
       </View>
@@ -53,7 +53,7 @@ function AddBill({ circleId, members, visible, onClose }: { circleId: string; me
           const on = among.includes(m.id);
           return (
             <Pressable key={m.id} onPress={() => toggle(m.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={m.name}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : "#fff" }}>
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : colors.card }}>
               <Ionicons name={on ? "checkmark-circle" : "ellipse-outline"} size={16} color={on ? colors.primary : colors.faint} />
               <Text style={{ fontWeight: "700", fontSize: 13 }}>{first(m, user?.id)}</Text>
             </Pressable>

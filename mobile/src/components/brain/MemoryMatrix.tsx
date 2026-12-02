@@ -82,10 +82,10 @@ export default function MemoryMatrix({ seed, onFinish }: { seed: number; onFinis
         {Array.from({ length: n * n }, (_, i) => {
           const lit = phase === "show" || phase === "over" ? round.tiles.includes(i) : picked.includes(i) || miss === i;
           const bad = miss === i;
-          const bg = bad ? colors.danger : lit ? colors.primary : "#fff";
+          const bg = bad ? colors.danger : lit ? colors.primary : colors.card;
           return (
             <Pressable key={i} onPress={() => tap(i)} disabled={phase !== "tap"} accessibilityRole="button" accessibilityLabel={`Tile ${i + 1}`}
-              style={{ width: cell, height: cell, borderRadius: radius.md, backgroundColor: bg, borderWidth: 1.5, borderColor: bg === "#fff" ? colors.border : bg }} />
+              style={{ width: cell, height: cell, borderRadius: radius.md, backgroundColor: bg, borderWidth: 1.5, borderColor: bg === colors.card ? colors.border : bg }} />
           );
         })}
       </View>

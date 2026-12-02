@@ -63,6 +63,7 @@ const HI: Record<string, string> = {
   "Daily I'm OK check-in": "रोज़ \"मैं ठीक हूँ\" हाज़िरी",
   "Tap one button each day. If you forget, your family gets a message.": "रोज़ एक बटन दबाएँ। भूल जाएँ तो परिवार को संदेश जाएगा।",
   "Set it up later": "बाद में सेट करें",
+  "Theme": "थीम", "Same as my phone": "फ़ोन के जैसा", "Light": "हल्का", "Dark": "गहरा", "The app restarts for a moment to switch colours.": "रंग बदलने के लिए ऐप एक पल के लिए फिर से शुरू होगा।",
   "Overdue": "समय निकल गया", "Due today": "आज जमा करना है", "Taken": "ले ली", "Study time": "पढ़ाई का समय", "Happening now": "अभी चल रहा है",
   "Appointment": "अपॉइंटमेंट", "Birthday": "जन्मदिन", "Anniversary": "सालगिरह", "Online meeting": "ऑनलाइन मीटिंग", "Safe walk is on": "सुरक्षित सफ़र चालू है",
   "Tap I'm safe when you arrive": "पहुँचने पर \"मैं सुरक्षित हूँ\" दबाएँ",

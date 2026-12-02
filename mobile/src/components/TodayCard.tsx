@@ -17,9 +17,9 @@ const KIND: Record<string, { icon: IconName; color: string; bg: string }> = {
   ok: { icon: "hand-left", color: colors.success, bg: colors.successSoft },
   meeting: { icon: "videocam", color: colors.success, bg: colors.successSoft },
   appointment: { icon: "medical", color: colors.primary, bg: colors.primarySoft },
-  medicine: { icon: "medkit", color: "#E0559A", bg: "#FDE7F1" },
-  class: { icon: "school", color: "#6C63FF", bg: "#EEEDFF" },
-  assignment: { icon: "document-text", color: "#8A5A00", bg: colors.warnSoft },
+  medicine: { icon: "medkit", color: "#E0559A", bg: colors.pinkSoft },
+  class: { icon: "school", color: "#6C63FF", bg: colors.violetSoft },
+  assignment: { icon: "document-text", color: colors.warnText, bg: colors.warnSoft },
   event: { icon: "calendar", color: colors.primary, bg: colors.primarySoft },
 };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -42,7 +42,7 @@ export function TodayCard() {
   const date = new Date().toLocaleDateString(currentLang() === "hi" ? "hi-IN" : [], { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <View style={{ marginHorizontal: 16, marginTop: 6, marginBottom: 14, backgroundColor: "#fff", borderRadius: radius.xl, padding: 16, borderWidth: 1, borderColor: colors.hairline, ...shadow }}>
+    <View style={{ marginHorizontal: 16, marginTop: 6, marginBottom: 14, backgroundColor: colors.card, borderRadius: radius.xl, padding: 16, borderWidth: 1, borderColor: colors.hairline, ...shadow }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: 12 }}>
         <Text style={{ fontSize: 20, fontWeight: "800", letterSpacing: -0.3 }}>{t("Today")}</Text>
         <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}>{date}</Text>

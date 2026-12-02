@@ -92,7 +92,7 @@ export default function Share() {
 
         {mode !== "story" && (
           <TextInput value={caption} onChangeText={setCaption} placeholder="Write a caption…" placeholderTextColor={colors.muted} maxLength={500} multiline
-            style={{ backgroundColor: "#fff", borderRadius: radius.md, padding: 14, fontSize: 16, minHeight: 56, borderWidth: 1, borderColor: colors.border, marginBottom: 14 }} />
+            style={{ backgroundColor: colors.card, borderRadius: radius.md, padding: 14, fontSize: 16, minHeight: 56, borderWidth: 1, borderColor: colors.border, marginBottom: 14 }} />
         )}
 
         {mode !== "story" && (

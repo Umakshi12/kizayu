@@ -73,7 +73,7 @@ function SubjectSheet({ subject, visible, onClose }: { subject: Subject | null; 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
           {COLORS.map(c => (
             <Pressable key={c} onPress={() => { haptic.select(); setColor(c); }} accessibilityRole="button" accessibilityLabel={`Colour ${c}`} accessibilityState={{ selected: color === c }}
-              style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: color === c ? colors.text : "#fff" }}>
+              style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: color === c ? colors.text : colors.card }}>
               {color === c && <Ionicons name="checkmark" size={18} color="#fff" />}
             </Pressable>
           ))}

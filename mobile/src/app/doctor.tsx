@@ -145,7 +145,7 @@ export default function FamilyDoctor() {
                   const on = sel?.includes(p.id);
                   return (
                     <Pressable key={p.id} onPress={() => { haptic.select(); setSel(s => (s ?? []).includes(p.id) ? (s ?? []).filter(x => x !== p.id) : [...(s ?? []), p.id]); }}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, paddingLeft: 6, paddingRight: 12, borderRadius: radius.pill, backgroundColor: on ? colors.primarySoft : "#fff", borderWidth: 1.5, borderColor: on ? colors.primary : colors.border }}>
+                      style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, paddingLeft: 6, paddingRight: 12, borderRadius: radius.pill, backgroundColor: on ? colors.primarySoft : colors.card, borderWidth: 1.5, borderColor: on ? colors.primary : colors.border }}>
                       <Avatar uri={p.avatarUrl} name={p.name} size={28} />
                       <Text style={{ fontWeight: "600" }}>{p.name}</Text>
                       {on && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}

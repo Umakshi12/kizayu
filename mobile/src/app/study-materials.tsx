@@ -17,7 +17,7 @@ const KINDS: { id: Kind; label: string; icon: IconName; color: string; bg: strin
   { id: "note", label: "Note", icon: "document-text", color: colors.primary, bg: colors.primarySoft },
   { id: "formula", label: "Formula", icon: "calculator", color: "#6C63FF", bg: "#ECEBFF" },
   { id: "link", label: "Link", icon: "link", color: "#3B82F6", bg: "#E5EFFD" },
-  { id: "file", label: "Photo", icon: "image", color: "#E0559A", bg: "#FDE7F1" },
+  { id: "file", label: "Photo", icon: "image", color: "#E0559A", bg: colors.pinkSoft },
 ];
 const kindOf = (k: Kind) => KINDS.find(x => x.id === k) ?? KINDS[0]!;
 const hostOf = (u: string) => u.replace(/^https?:\/\//i, "").split("/")[0] ?? u;
@@ -110,7 +110,7 @@ function NoteSheet({ visible, view, note, subjects, onClose, onEdit, onDelete }:
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4, marginBottom: 14 }}>
             {kindOf(note.kind).label}{note.subject ? ` · ${note.subject}` : ""}
           </Text>
-          <View style={{ backgroundColor: "#fff", borderRadius: radius.md, padding: 16, borderWidth: 1, borderColor: colors.border }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: radius.md, padding: 16, borderWidth: 1, borderColor: colors.border }}>
             <Text selectable style={{ lineHeight: 22 }}>{note.body}</Text>
           </View>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>

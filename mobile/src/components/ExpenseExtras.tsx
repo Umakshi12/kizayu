@@ -32,7 +32,7 @@ function AddRecurring({ visible, onClose }: { visible: boolean; onClose: () => v
     <Backdrop visible={visible} onClose={onClose}>
       <Text style={{ fontSize: 22, fontWeight: "800", marginBottom: 4 }}>Repeating cost</Text>
       <Text style={{ color: colors.muted, marginBottom: 12 }}>Rent, subscriptions, fees. Added for you automatically, starting today.</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", paddingHorizontal: 14, marginBottom: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 14, marginBottom: 12 }}>
         <Text style={{ fontSize: 20, fontWeight: "800", marginRight: 6 }}>₹</Text>
         <TextInput value={amount} onChangeText={t => setAmount(t.replace(/[^\d.]/g, "").slice(0, 10))} keyboardType="decimal-pad" placeholder="5000" placeholderTextColor={colors.faint} accessibilityLabel="Amount" style={{ flex: 1, fontSize: 20, fontWeight: "700", color: colors.text }} />
       </View>

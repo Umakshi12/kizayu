@@ -17,7 +17,7 @@ import type { FamilyEvent } from "../types";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const KIND: Record<FamilyEvent["kind"], { icon: IconName; label: string; bg: string; fg: string }> = {
   event: { icon: "calendar", label: "Event", bg: colors.primarySoft, fg: colors.primary },
-  birthday: { icon: "gift", label: "Birthday", bg: "#FDE7F1", fg: "#E0559A" },
+  birthday: { icon: "gift", label: "Birthday", bg: colors.pinkSoft, fg: "#E0559A" },
   anniversary: { icon: "heart", label: "Anniversary", bg: colors.dangerSoft, fg: colors.danger },
 };
 const daysIn = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
@@ -83,7 +83,7 @@ function EventSheet({ circleId, visible, onClose, editing }: { circleId: string;
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
           {Array.from({ length: daysIn(y, m) }, (_, i) => i + 1).map(n => (
             <Pressable key={n} onPress={() => { haptic.select(); setDay(n); }} accessibilityLabel={`Day ${n}`}
-              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: dayOk === n ? colors.primary : "#fff", borderWidth: 1, borderColor: dayOk === n ? colors.primary : colors.border }}>
+              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: dayOk === n ? colors.primary : colors.card, borderWidth: 1, borderColor: dayOk === n ? colors.primary : colors.border }}>
               <Text style={{ fontWeight: "700", color: dayOk === n ? "#fff" : colors.text }}>{n}</Text>
             </Pressable>
           ))}
@@ -109,7 +109,7 @@ function EventSheet({ circleId, visible, onClose, editing }: { circleId: string;
     </Backdrop>
   );
 }
-const stepBtn = { width: 40, height: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border };
+const stepBtn = { width: 40, height: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border };
 
 function DetailSheet({ ev, canEdit, onClose, onEdit }: { ev: FamilyEvent | null; canEdit: boolean; onClose: () => void; onEdit: () => void }) {
   const qc = useQueryClient();

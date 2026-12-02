@@ -91,7 +91,7 @@ function LimitsSheet({ visible, onClose, current }: { visible: boolean; onClose:
         <Pill label="All spending" active={cat === "all"} onPress={() => pick("all")} />
         {EXPENSE_CATS.map(c => <Pill key={c.id} label={c.label} icon={c.icon} active={cat === c.id} onPress={() => pick(c.id)} />)}
       </ScrollView>
-      <View style={{ flexDirection: "row", alignItems: "center", height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", paddingHorizontal: 14, marginBottom: 16 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 14, marginBottom: 16 }}>
         <Text style={{ fontSize: 20, fontWeight: "800", marginRight: 6 }}>₹</Text>
         <TextInput value={value} onChangeText={t => setValue(t.replace(/[^\d]/g, "").slice(0, 9))} keyboardType="number-pad" placeholder="10000" placeholderTextColor={colors.faint}
           accessibilityLabel="Monthly limit" style={{ flex: 1, fontSize: 20, fontWeight: "700", color: colors.text }} />

@@ -58,7 +58,7 @@ function CheckButton({ checked, celebrating, disabled, label, onPress }: { check
   }, [celebrating, scale]);
   return (
     <Pressable onPress={() => { haptic.tap(); onPress(); }} disabled={disabled} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked, disabled }} accessibilityLabel={label}>
-      <Animated.View style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", transform: [{ scale }], backgroundColor: checked ? colors.success : "#fff", borderWidth: 2, borderColor: checked ? colors.success : colors.primary }}>
+      <Animated.View style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", transform: [{ scale }], backgroundColor: checked ? colors.success : colors.card, borderWidth: 2, borderColor: checked ? colors.success : colors.primary }}>
         {checked && <Ionicons name="checkmark" size={18} color="#fff" />}
       </Animated.View>
     </Pressable>
@@ -69,13 +69,13 @@ function AssignmentRow({ a, celebrating, busy, scheduling, onEdit, onToggle, onS
   a: Assignment; celebrating: boolean; busy: boolean; scheduling: boolean; onEdit: () => void; onToggle: () => void; onSchedule: () => void;
 }) {
   const done = a.done;
-  const dueColor = done ? colors.muted : a.overdue ? colors.danger : a.dueIn === 0 ? "#8A5A00" : colors.muted;
+  const dueColor = done ? colors.muted : a.overdue ? colors.danger : a.dueIn === 0 ? colors.warnText : colors.muted;
   return (
     <Card style={{ marginBottom: 10, padding: 14 }}>
       {celebrating && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.successSoft, borderRadius: radius.sm, paddingVertical: 7, paddingHorizontal: 10, marginBottom: 10 }}>
-          <Ionicons name="checkmark-circle" size={16} color="#0E7D4B" />
-          <Text style={{ color: "#0E7D4B", fontWeight: "700", fontSize: 13 }}>Done, nice work</Text>
+          <Ionicons name="checkmark-circle" size={16} color={colors.successText} />
+          <Text style={{ color: colors.successText, fontWeight: "700", fontSize: 13 }}>Done, nice work</Text>
         </View>
       )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

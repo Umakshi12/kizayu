@@ -42,7 +42,7 @@ function NewListSheet({ circleId, visible, onClose }: { circleId: string; visibl
           <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
             {Object.entries(ICONS).map(([k, name]) => (
               <Pressable key={k} onPress={() => { haptic.select(); setIcon(k); }} accessibilityLabel={`Icon ${k}`}
-                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: icon === k ? colors.primarySoft : "#fff", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: icon === k ? colors.primary : colors.border }}>
+                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: icon === k ? colors.primarySoft : colors.card, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: icon === k ? colors.primary : colors.border }}>
                 <Ionicons name={name} size={21} color={icon === k ? colors.primary : colors.muted} />
               </Pressable>
             ))}

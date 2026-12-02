@@ -84,10 +84,10 @@ export function IconTile({ icon, color = colors.primary, bg = colors.primarySoft
 type ChipTone = "primary" | "amber" | "danger" | "success" | "ghost";
 const CHIP_COLORS: Record<ChipTone, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.primarySoft, fg: colors.primaryDark, border: colors.primarySoft },
-  amber: { bg: colors.warnSoft, fg: "#8A5A00", border: colors.warnSoft },
+  amber: { bg: colors.warnSoft, fg: colors.warnText, border: colors.warnSoft },
   danger: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerSoft },
-  success: { bg: colors.successSoft, fg: "#0E7D4B", border: colors.successSoft },
-  ghost: { bg: "#fff", fg: colors.muted, border: colors.border },
+  success: { bg: colors.successSoft, fg: colors.successText, border: colors.successSoft },
+  ghost: { bg: colors.card, fg: colors.muted, border: colors.border },
 };
 
 /** Small rounded label. Tappable when onPress is given (used for quick-pick suggestions). */
@@ -124,7 +124,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
 }) {
   const fg = variant === "primary" || variant === "danger" ? "#fff" : variant === "light" ? colors.primaryDark : colors.primary;
   const grad = variant === "primary" ? gradients.primary : variant === "danger" ? gradients.danger : null;
-  const bg = variant === "soft" ? colors.primarySoft : variant === "light" ? "#fff" : "transparent";
+  const bg = variant === "soft" ? colors.primarySoft : variant === "light" ? colors.card : "transparent";
   const h = size === "sm" ? 38 : 52;
   return (
     <Pressable
@@ -179,7 +179,7 @@ export function Avatar({ uri, name, size = 44, ring, status }: { uri?: string | 
     <View style={{ width: size, height: size }}>
       {ring ? (
         <LinearGradient colors={gradients.ring} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, padding: pad }}>
-          <View style={{ flex: 1, borderRadius: size / 2, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>{face}</View>
+          <View style={{ flex: 1, borderRadius: size / 2, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>{face}</View>
         </LinearGradient>
       ) : face}
       {status && <View style={[s.dot, { backgroundColor: statusColor(status), width: size * 0.26, height: size * 0.26, borderRadius: size * 0.13 }]} />}
@@ -275,16 +275,16 @@ export const fmtWhen = (iso: string) => {
 const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12 },
   headerTitle: { ...type.title, color: colors.text },
-  iconBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.hairline, ...shadow },
-  badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: "#fff" },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.hairline, ...shadow },
+  badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: colors.card },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.hairline, ...shadow },
-  orb: { position: "absolute", borderRadius: 999, backgroundColor: "#fff", opacity: 0.12 },
-  pill: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 9, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  orb: { position: "absolute", borderRadius: 999, backgroundColor: colors.card, opacity: 0.12 },
+  pill: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 9, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   pillActive: { borderColor: "transparent" },
-  dot: { position: "absolute", right: 0, bottom: 0, borderWidth: 2.5, borderColor: "#fff" },
+  dot: { position: "absolute", right: 0, bottom: 0, borderWidth: 2.5, borderColor: colors.card },
   section: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 24, marginBottom: 12 },
   sectionAction: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
   label: { ...type.label, color: colors.text, marginBottom: 8 },
-  input: { backgroundColor: "#fff", borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16 },
-  inputFocused: { borderColor: colors.primary, backgroundColor: "#FBFEFF" },
+  input: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16 },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.inputFocus },
 });

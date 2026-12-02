@@ -48,7 +48,7 @@ function Stories() {
     <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, gap: 16, paddingVertical: 6 }}>
         <Pressable onPress={() => add.mutate()} style={{ alignItems: "center", width: 66 }} accessibilityLabel="Add story">
-          <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderStyle: "dashed", borderColor: "#7FD9F0", alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderStyle: "dashed", borderColor: "#7FD9F0", alignItems: "center", justifyContent: "center", backgroundColor: colors.card }}>
             <LinearGradient colors={gradients.primary} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" }}>
               <Ionicons name={add.isPending ? "hourglass-outline" : "add"} size={20} color="#fff" />
             </LinearGradient>
@@ -116,7 +116,7 @@ function PostCard({ post: p }: { post: Post }) {
     ];
 
   return (
-    <View style={{ backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 16, borderRadius: radius.xl, padding: 10, borderWidth: 1, borderColor: colors.hairline, ...shadow }}>
+    <View style={{ backgroundColor: colors.card, marginHorizontal: 16, marginBottom: 16, borderRadius: radius.xl, padding: 10, borderWidth: 1, borderColor: colors.hairline, ...shadow }}>
       <ActionSheet visible={menu} actions={actions} onClose={() => setMenu(false)} />
       <ReportSheet target={report} onClose={() => setReport(null)} />
       <View style={{ flexDirection: "row", alignItems: "center", padding: 6, gap: 10 }}>
@@ -187,7 +187,7 @@ function Welcome({ name }: { name: string }) {
       <View style={{ gap: 12, marginTop: 16 }}>
         {steps.map(st => (
           <Pressable key={st.title} onPress={() => { haptic.tap(); void st.onPress(); }}
-            style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#fff", borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.hairline, ...shadow }, pressed && { transform: [{ scale: 0.985 }] }]}>
+            style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.hairline, ...shadow }, pressed && { transform: [{ scale: 0.985 }] }]}>
             <IconTile icon={st.icon} gradient={st.grad} size={46} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: "700", fontSize: 16 }}>{st.title}</Text>

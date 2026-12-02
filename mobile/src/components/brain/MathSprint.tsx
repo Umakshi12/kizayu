@@ -56,7 +56,7 @@ export default function MathSprint({ seed, onFinish }: { seed: number; onFinish:
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12 }}>
         {q.options.map(o => (
           <Pressable key={o} onPress={() => answer(o)} disabled={ms === 0} accessibilityRole="button" accessibilityLabel={`Answer ${o}`}
-            style={({ pressed }) => [{ width: "48%", height: 84, borderRadius: radius.lg, backgroundColor: "#fff", borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }, shadow, pressed && { transform: [{ scale: 0.97 }] }]}>
+            style={({ pressed }) => [{ width: "48%", height: 84, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" }, shadow, pressed && { transform: [{ scale: 0.97 }] }]}>
             <Text style={{ fontSize: 30, fontWeight: "800" }}>{o}</Text>
           </Pressable>
         ))}

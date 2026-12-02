@@ -49,7 +49,7 @@ export default function PostComments() {
             renderItem={({ item }) => (
               <Pressable onLongPress={() => { haptic.tap(); setMenuFor(item); }} style={{ flexDirection: "row", gap: 10 }}>
                 <Avatar uri={item.user.avatarUrl} name={item.user.name} size={38} />
-                <View style={{ flex: 1, backgroundColor: "#fff", borderRadius: radius.md, padding: 12, borderWidth: 1, borderColor: colors.hairline, ...shadow }}>
+                <View style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.md, padding: 12, borderWidth: 1, borderColor: colors.hairline, ...shadow }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <Text style={{ fontWeight: "700", flex: 1 }}>{item.user.name} <Text style={{ color: colors.faint, fontSize: 12 }}>{timeAgo(item.createdAt)}</Text></Text>
                     <Pressable onPress={() => setMenuFor(item)} hitSlop={10} accessibilityLabel="Comment options">
@@ -62,7 +62,7 @@ export default function PostComments() {
             )}
           />
         )}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: "#fff" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}>
           <TextInput value={text} onChangeText={setText} placeholder="Add a comment…" maxLength={500}
             style={{ flex: 1, backgroundColor: colors.primaryTint, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 11 }} />
           <Pressable onPress={() => send.mutate()} disabled={!text.trim() || send.isPending} accessibilityLabel="Send comment" hitSlop={8}>

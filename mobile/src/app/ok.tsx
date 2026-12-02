@@ -34,7 +34,7 @@ export default function OkCheckin() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, maxWidth: 560, width: "100%", alignSelf: "center" }}>
           <Pressable onPress={() => tap.mutate()} disabled={tap.isPending} accessibilityRole="button" accessibilityLabel={d?.doneToday ? "Checked in today. Tap again to send again" : "I'm OK"}
             style={({ pressed }) => ({ alignSelf: "center", marginVertical: 24, borderRadius: 120, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <LinearGradient colors={d?.doneToday ? gradients.success : gradients.primary} style={{ width: 220, height: 220, borderRadius: 110, alignItems: "center", justifyContent: "center", borderWidth: 6, borderColor: "#fff" }}>
+            <LinearGradient colors={d?.doneToday ? gradients.success : gradients.primary} style={{ width: 220, height: 220, borderRadius: 110, alignItems: "center", justifyContent: "center", borderWidth: 6, borderColor: colors.card }}>
               <Ionicons name={d?.doneToday ? "checkmark" : "hand-left"} size={70} color="#fff" />
               <Text style={{ color: "#fff", fontSize: 28, fontWeight: "800", marginTop: 6 }}>{d?.doneToday ? t("Done today") : t("I'm OK")}</Text>
             </LinearGradient>
