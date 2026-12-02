@@ -8,6 +8,7 @@ import { closeSocket, getSocket } from "../realtime";
 import { registerForPush, routeFor, unregisterPush } from "../push";
 import { get, put } from "../api";
 import { parseClock, syncReminders, type Reminder } from "../reminders";
+import { handleQuickReply, hideQuickAdd, restoreQuickAdd } from "../expenseQuick";
 import type { Habit, HealthOverview, Task, TimetableSlot } from "../types";
 
 /** Wires push + realtime for the signed-in user: registers the device, handles taps, refreshes data live. */
@@ -17,7 +18,7 @@ export function NotificationsBridge() {
 
   useEffect(() => {
     if (!user) { closeSocket(); return; }
-    setBeforeSignOut(async () => { await unregisterPush(); await syncReminders([]); closeSocket(); });
+    setBeforeSignOut(async () => { await unregisterPush(); await syncReminders([]); await hideQuickAdd(); closeSocket(); });
 
     // Tell the server this phone's timezone, so "today", reminders and evening nudges use the right day.
     void put("/prefs/timezone", { offsetMin: new Date().getTimezoneOffset() }).catch(() => undefined);
@@ -36,9 +37,15 @@ export function NotificationsBridge() {
     let sub: Notifications.EventSubscription | undefined;
     if (Platform.OS !== "web") {
       sub = Notifications.addNotificationResponseReceivedListener(resp => {
-        const to = routeFor(resp.notification.request.content.data as Record<string, unknown>);
-        if (to) router.push(to as never);
+        void handleQuickReply(resp).then(handled => {
+          if (handled) return; // an expense typed into the notification bar: saved without opening a screen
+          const to = routeFor(resp.notification.request.content.data as Record<string, unknown>);
+          if (to) router.push(to as never);
+        });
       });
+      // A reply typed while the app was closed is handed over when it next opens.
+      void Notifications.getLastNotificationResponseAsync().then(r => { if (r) void handleQuickReply(r); }).catch(() => undefined);
+      void restoreQuickAdd();
     }
     return () => {
       socket?.off("notification", refresh);

@@ -26,6 +26,7 @@ const ICON: Record<string, { name: IconName; color: string; bg: string }> = {
   chores: { name: "checkbox", color: "#8A5A00", bg: colors.warnSoft },
   study: { name: "school", color: colors.primary, bg: colors.primarySoft },
   meeting: { name: "videocam", color: colors.success, bg: colors.successSoft },
+  money: { name: "wallet", color: "#8A5A00", bg: colors.warnSoft },
   checkin: { name: "shield-checkmark", color: colors.danger, bg: colors.dangerSoft },
 };
 

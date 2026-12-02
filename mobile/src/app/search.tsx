@@ -20,6 +20,8 @@ const PLACES: { label: string; href: string; icon: IconName; words: string }[] =
   { label: "Emergency card", href: "/emergency", icon: "id-card", words: "blood group allergies medical id" },
   { label: "Health vault", href: "/health/me", icon: "pulse", words: "health vitals medicine medicines records bp sugar" },
   { label: "Family doctor", href: "/doctor", icon: "medical", words: "doctor consult chat" },
+  { label: "Expenses", href: "/expenses", icon: "wallet", words: "expense expenses money spend spending budget limit kharcha" },
+  { label: "Add an expense", href: "/expense-add", icon: "add-circle", words: "add expense spend paid bought money" },
   { label: "My day", href: "/my-day", icon: "checkbox", words: "tasks habits today plan water" },
   { label: "Meetings and reminder calls", href: "/meetings", icon: "videocam", words: "google calendar meeting call reminder gmail" },
   { label: "Family calendar", href: "/calendar", icon: "calendar", words: "birthday anniversary event plan" },

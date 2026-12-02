@@ -1326,6 +1326,68 @@ async function main() {
   await prisma.studyNote.deleteMany({ where: { userId: kidId } });
   void hAsg;
 
+
+  // ---- Expenses ----
+  section = "expenses";
+  const exMod = await import("./routes/expenses");
+  const pq = exMod.parseQuick;
+  check("quick text: amount, category and name", JSON.stringify(pq("250 food lunch")) === JSON.stringify({ amountMinor: 25000, category: "food", note: "lunch" }), pq("250 food lunch"));
+  check("quick text: amount anywhere, category guessed from words", pq("uber 180")?.category === "transport" && pq("uber 180")?.amountMinor === 18000 && pq("Swiggy dinner 420")?.category === "food");
+  check("quick text: rupee sign, commas and paise", pq("₹1,200.50 amazon headphones")?.amountMinor === 120050 && pq("₹1,200.50 amazon headphones")?.category === "shopping" && pq("₹1,200.50 amazon headphones")?.note === "amazon headphones");
+  check("quick text: unknown words go to Other, no amount is refused", pq("99 something")?.category === "other" && pq("lunch with friends") === null && pq("0 food") === null);
+
+  await call("PUT", "/prefs/timezone", kid, { offsetMin: 0 });
+  const exToday = new Date().toISOString().slice(0, 10);
+  const e1 = await call("POST", "/expenses", kid, { amount: 250, category: "food", note: "Lunch" });
+  check("add an expense", e1.status === 201 && e1.data.amount === 250 && e1.data.label === "Food" && e1.data.date === exToday, e1.data);
+  check("bad expenses are refused", (await call("POST", "/expenses", kid, { amount: 0, category: "food" })).status === 400 && (await call("POST", "/expenses", kid, { amount: 10, category: "yachts" })).status === 400 && (await call("POST", "/expenses", kid, { amount: 10, category: "food", date: "2999-01-01" })).status === 400);
+  const q1 = await call("POST", "/expenses/quick", kid, { text: "180 uber office", source: "notification" });
+  check("quick add from one line of text", q1.status === 201 && q1.data.category === "transport" && q1.data.amount === 180 && q1.data.note === "uber office" && q1.data.source === "notification", q1.data);
+  check("quick add needs an amount", (await call("POST", "/expenses/quick", kid, { text: "lunch" })).status === 400);
+  await call("POST", "/expenses", kid, { amount: 1200.5, category: "shopping", note: "Shoes" });
+  const lastWeek = new Date(Date.now() - 8 * 86400e3).toISOString().slice(0, 10);
+  await call("POST", "/expenses", kid, { amount: 99, category: "food", note: "Old snack", date: lastWeek });
+
+  const sm = await call("GET", "/expenses/summary?period=month", kid);
+  const sameMonth = lastWeek.slice(0, 7) === exToday.slice(0, 7);
+  check("month total adds up", sm.status === 200 && sm.data.total === (sameMonth ? 1729.5 : 1630.5), sm.data.total);
+  check("biggest category comes first, with percentages", sm.data.categories[0].category === "shopping" && sm.data.categories.reduce((s: number, c: any) => s + c.percent, 0) >= 99, sm.data.categories);
+  check("the biggest single expense is shown", sm.data.biggest.note === "Shoes");
+  const exWk = await call("GET", "/expenses/summary?period=week", kid);
+  check("week view has 7 daily bars, Monday first", exWk.data.series.length === 7 && new Date(`${exWk.data.from}T00:00:00Z`).getUTCDay() === 1, exWk.data.series.map((s: any) => s.key));
+  const lw = await call("GET", "/expenses/summary?period=week&offset=1", kid);
+  check("last week can be viewed and this week compares to it", lw.data.to < exWk.data.from && exWk.data.previousTotal === lw.data.total, [exWk.data.previousTotal, lw.data.total]);
+  const yr = await call("GET", "/expenses/summary?period=year", kid);
+  check("year view has 12 monthly bars", yr.data.series.length === 12 && yr.data.total === (lastWeek.slice(0, 4) === exToday.slice(0, 4) ? 1729.5 : 1630.5), yr.data.total);
+
+  const moneyNotes = async () => (await hubNotes(kidId, "money")).length;
+  const mn0 = await moneyNotes();
+  const monthSoFar = sm.data.total;
+  await call("PUT", "/expenses/limits", kid, { category: "all", amount: Math.ceil(monthSoFar / 0.8) - 10 });
+  await call("POST", "/expenses", kid, { amount: 20, category: "food", note: "Tea" });
+  check("a warning at 80% of the monthly limit, once", (await moneyNotes()) === mn0 + 1 && (await hubNotes(kidId, "money"))[0].title.startsWith("80%"));
+  await call("POST", "/expenses", kid, { amount: 5, category: "food", note: "Toffee" });
+  check("no repeat warning for the same month", (await moneyNotes()) === mn0 + 1);
+  await call("POST", "/expenses", kid, { amount: 5000, category: "rent", note: "Room" });
+  check("a warning when the limit is passed", (await moneyNotes()) === mn0 + 2 && (await hubNotes(kidId, "money"))[0].title.includes("over your monthly limit"));
+  await call("PUT", "/expenses/limits", kid, { category: "food", amount: 100 });
+  const exLim = (await call("GET", "/expenses/summary?period=week", kid)).data.limits;
+  check("limits show this month's spend, overall first", exLim[0].category === "all" && exLim[0].over === true && exLim.some((l: any) => l.category === "food" && l.percent > 100), exLim);
+  await call("PUT", "/prefs/notifications", kid, { money: false });
+  await call("PUT", "/expenses/limits", kid, { category: "gifts", amount: 10 });
+  const mn1 = await moneyNotes();
+  await call("POST", "/expenses", kid, { amount: 50, category: "gifts" });
+  check("limit warnings can be switched off", (await moneyNotes()) === mn1);
+  await call("PUT", "/prefs/notifications", kid, { money: true });
+  check("a limit can be removed", (await call("PUT", "/expenses/limits", kid, { category: "gifts", amount: null })).data.every((l: any) => l.category !== "gifts"));
+
+  check("edit an expense", (await call("PATCH", `/expenses/${e1.data.id}`, kid, { amount: 300, note: "Lunch with Asha" })).data.amount === 300);
+  check("other people can't see or touch my expenses", (await call("GET", "/expenses", outsider)).data.length === 0 && (await call("GET", "/expenses/summary", outsider)).data.total === 0 && (await call("PATCH", `/expenses/${e1.data.id}`, outsider, { amount: 1 })).status === 404 && (await call("DELETE", `/expenses/${e1.data.id}`, outsider)).status === 404);
+  check("list expenses, newest first", (await call("GET", "/expenses", kid)).data[0].date === exToday);
+  check("delete an expense", (await call("DELETE", `/expenses/${e1.data.id}`, kid)).status === 204);
+  await prisma.expense.deleteMany({ where: { userId: kidId } });
+  await prisma.expenseLimit.deleteMany({ where: { userId: kidId } });
+
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";
 

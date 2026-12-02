@@ -117,7 +117,7 @@ export interface ChoreBoard {
 export interface AlbumSummary { id: string; title: string; count: number; cover: string | null; createdAt: string }
 export interface AlbumDetail { id: string; title: string; createdById: string | null; photos: { id: string; url: string; caption: string | null; createdAt: string; by: PublicUser | null }[] }
 export interface Memory { kind: "post" | "photo"; id: string; url: string; text: string | null; yearsAgo: number; by: string | null }
-export type NotifyPrefs = Record<"chat" | "comments" | "events" | "care" | "nudges" | "fitness" | "chores" | "study", boolean>;
+export type NotifyPrefs = Record<"chat" | "comments" | "events" | "care" | "nudges" | "fitness" | "chores" | "study" | "money", boolean>;
 
 // ---- brain gym
 export type BrainGame = "math" | "matrix" | "stroop" | "quant";
@@ -164,4 +164,15 @@ export interface MeetingsState {
   googleAvailable: boolean; callsAvailable: boolean; connected: boolean; email: string | null; lastSyncAt: string | null; needsReconnect: boolean;
   settings: { meetingAlerts: boolean; reminderCalls: boolean; phone: string | null; phoneVerified: boolean };
   meetings: MeetingItem[]; calls: ReminderCallItem[];
+}
+
+// ---- expenses
+export type ExpenseCategory = "food" | "groceries" | "transport" | "fuel" | "shopping" | "bills" | "rent" | "health" | "education" | "entertainment" | "travel" | "personal" | "gifts" | "other";
+export interface Expense { id: string; amount: number; category: ExpenseCategory; label: string; note: string; date: string; source: string; createdAt: string }
+export interface ExpenseSummary {
+  period: "week" | "month" | "year"; offset: number; from: string; to: string; total: number; previousTotal: number; count: number; perDay: number;
+  categories: { category: ExpenseCategory; label: string; total: number; count: number; percent: number }[];
+  series: { key: string; total: number }[]; biggest: Expense | null;
+  limits: { category: string; label: string; limit: number; spent: number; percent: number; over: boolean }[];
+  recent: Expense[];
 }

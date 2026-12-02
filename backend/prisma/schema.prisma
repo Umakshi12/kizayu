@@ -65,6 +65,8 @@ model User {
   calendarLink  CalendarLink?
   meetings      Meeting[]
   reminderCalls ReminderCall[]
+  expenses      Expense[]
+  expenseLimits ExpenseLimit[]
   meetingAlerts Boolean  @default(true)  // push 30 minutes before a Google Calendar meeting
   reminderCallsOn Boolean @default(false) // phone call 5 minutes before (opt-in)
   callPhone     String?              // number for reminder calls, E.164
@@ -505,6 +507,7 @@ model NotifyPrefs {
   fitness  Boolean @default(true)  // challenges + "passed you"
   chores   Boolean @default(true)
   study    Boolean @default(true)  // assignments due + brain-streak nudges
+  money    Boolean @default(true)  // spending limit warnings
   user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -815,4 +818,29 @@ model ReminderCall {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   meeting     Meeting?  @relation(fields: [meetingId], references: [id], onDelete: SetNull)
   @@index([userId, createdAt])
+}
+
+// ---------------------------------------------------------------- personal expenses (private to each person)
+model Expense {
+  id          String   @id @default(cuid())
+  userId      String
+  amountMinor Int      // in paise, so ₹250.50 = 25050
+  category    String   // food | groceries | transport | fuel | shopping | bills | rent | health | education | entertainment | travel | personal | gifts | other
+  note        String   @default("")
+  date        String   // the user's local day, "YYYY-MM-DD"
+  source      String   @default("app") // app | quick | notification
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, date])
+}
+
+model ExpenseLimit {
+  id          String  @id @default(cuid())
+  userId      String
+  category    String  // "all" for the overall monthly limit
+  amountMinor Int
+  alerted80   String? // "YYYY-MM" of the last 80% warning
+  alerted100  String? // "YYYY-MM" of the last over-limit warning
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, category])
 }

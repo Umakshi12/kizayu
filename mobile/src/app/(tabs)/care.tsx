@@ -35,6 +35,10 @@ const SECTIONS: { title: string; tools: Tool[] }[] = [
     { label: "Chores & rewards", caption: "Points for helping", icon: "star", href: "/chores", grad: gradients.sunrise },
     { label: "Photo albums", caption: "Trips & memories", icon: "images", href: "/albums", grad: gradients.danger },
   ] },
+  { title: "Money", tools: [
+    { label: "Expenses", caption: "Spending & limits", icon: "wallet", href: "/expenses", grad: gradients.sunrise },
+    { label: "Add expense", caption: "Quick add", icon: "add-circle", href: "/expense-add", grad: gradients.success },
+  ] },
   { title: "Move and play", tools: [
     { label: "Fitness", caption: "Walks, runs & challenges", icon: "walk", href: "/fitness", grad: gradients.sunrise },
     { label: "Badges", caption: "Streaks & wins", icon: "ribbon", href: "/badges", grad: gradients.success },

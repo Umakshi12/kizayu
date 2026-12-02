@@ -72,6 +72,8 @@ export function routeFor(data: Record<string, unknown> | undefined): string | nu
     case "/brain": return "/brain";
     case "/buddy": return "/buddy";
     case "/meetings": return "/meetings";
+    case "/expenses": return "/expenses";
+    case "/expense-add": return "/expense-add";
     case "/safety": return "/safety";
     case "/health": return "/health/me";
     case "sos": return "/"; // Home shows the SOS banner with the live link
