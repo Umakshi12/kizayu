@@ -10,8 +10,9 @@ const LIGHT = {
   primarySoft: "#DDF5FC",
   primaryTint: "#EFFAFD",
   accent: "#00D4FF",       // logo cyan, for glows and highlights on dark surfaces
-  ink: "#0A0D12",          // logo black
-  bg: "#F4F8FA",
+  ink: "#0A9CC8",          // strong cyan: send buttons, selected chips
+  night: "#0A0D12",        // full-screen dark backgrounds (SOS, workout)
+  bg: "#F2F8FB",
   card: "#FFFFFF",
   text: "#0B1220",
   muted: "#5E6A78",
@@ -40,7 +41,7 @@ const LIGHT = {
 /** Dark mode: deep blue-black surfaces, brighter cyan so it stays readable, softer tints. */
 const DARK: typeof LIGHT = {
   primary: "#2EC5F0", primaryDark: "#8BE2F8", primarySoft: "#0E3242", primaryTint: "#0B2430", accent: "#00D4FF",
-  ink: "#1C6E8A", bg: "#070B10", card: "#111821", text: "#E8EEF3", muted: "#97A6B4", faint: "#5C6B78", border: "#223040",
+  ink: "#1C86A6", night: "#05080C", bg: "#070B10", card: "#111821", text: "#E8EEF3", muted: "#97A6B4", faint: "#5C6B78", border: "#223040",
   hairline: "rgba(46, 197, 240, 0.14)", success: "#2FD08A", successSoft: "#0F2E22", warn: "#FFB938", warnSoft: "#33270C",
   danger: "#FF6B86", dangerSoft: "#3A1520", gold: "#FFC845", scrim: "rgba(0, 0, 0, 0.7)",
   pinkSoft: "#3A1A2A", greySoft: "#1B2430", blueSoft: "#10263A", violetSoft: "#1E1C3A", orangeSoft: "#3A2614",
@@ -53,10 +54,10 @@ export const colors = { ...LIGHT };
 
 /** Gradient stops (top-left → bottom-right). */
 const LIGHT_GRADIENTS = {
-  primary: ["#1A2430", "#0E151D", "#05080C"] as const,   // ink buttons with white text
-  hero: ["#0A0D12", "#0B1F2B", "#00506A"] as const,       // black fading into deep cyan
-  premium: ["#05080C", "#0D1B26", "#006E8F"] as const,
-  screen: ["#F6FAFC", "#EEF6FA", "#FAFCFD"] as const,
+  primary: ["#19B6D8", "#0A9CC8", "#0587B3"] as const,   // bright cyan buttons with white text, like the logo
+  hero: ["#0791BC", "#0A7FA8", "#0B5F86"] as const,       // cyan banners
+  premium: ["#0B3A52", "#0A5C7E", "#0791BC"] as const,
+  screen: ["#F2FAFD", "#E8F6FB", "#F8FCFE"] as const,
   ring: ["#00D4FF", "#0096D6", "#7FF0FF"] as const,
   danger: ["#FF6B86", "#EF4565"] as const,
   success: ["#2FD08A", "#18B26B"] as const,

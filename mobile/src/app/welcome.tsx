@@ -12,17 +12,34 @@ import { Text } from "../components/Text";
 import { Button, IconName, IconTile, Screen } from "../components/ui";
 import { colors, gradients, radius } from "../theme";
 
-const ROLES: { id: NonNullable<UiPrefs["role"]>; label: string; sub: string; icon: IconName }[] = [
-  { id: "parent", label: "A parent", sub: "Family, safety, kids' chores and money", icon: "people" },
-  { id: "student", label: "A student", sub: "Timetable, assignments, Brain Gym", icon: "school" },
-  { id: "elder", label: "A grandparent", sub: "Big buttons, medicines, daily I'm OK", icon: "heart" },
-  { id: "other", label: "Someone else", sub: "Show me everything", icon: "sparkles" },
+const ROLES: { id: NonNullable<UiPrefs["role"]>; label: string; sub: string; icon: IconName; color: string }[] = [
+  { id: "elder", label: "A grandparent", sub: "Big buttons, medicines, daily I'm OK", icon: "glasses", color: "#6C63FF" },
+  { id: "parent", label: "A parent", sub: "Family, safety, kids' chores and money", icon: "people", color: "#18B26B" },
+  { id: "student", label: "A student", sub: "Timetable, assignments, Brain Gym", icon: "school", color: "#F2711C" },
+  { id: "other", label: "A family member", sub: "Show me everything", icon: "home", color: "#0088B8" },
 ];
 const SLIDES: { title: string; text: string; icon: IconName; grad: readonly [string, string, ...string[]] }[] = [
   { title: "Stay close", text: "Private circles for your family: photos, chat and a shared calendar.", icon: "people", grad: gradients.ocean },
   { title: "Stay safe", text: "SOS, location sharing and a daily I'm OK for grandparents.", icon: "shield-checkmark", grad: gradients.danger },
   { title: "Stay on track", text: "Medicines, habits, studies and expenses in one place.", icon: "checkbox", grad: gradients.success },
 ];
+
+/** Two-across role card with a large icon, like the "Who is using Kizayu?" mockup. */
+function RoleCard({ on, title, sub, icon, color, onPress }: { on: boolean; title: string; sub: string; icon: IconName; color: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={title}
+      style={{ width: "48%", borderRadius: radius.xl, borderWidth: 2.5, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primaryTint : colors.card, overflow: "hidden", marginBottom: 14 }}>
+      <View style={{ height: 112, alignItems: "center", justifyContent: "center", backgroundColor: `${color}1F` }}>
+        <Ionicons name={icon} size={56} color={color} />
+        {on && <View style={{ position: "absolute", top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}><Ionicons name="checkmark" size={16} color="#fff" /></View>}
+      </View>
+      <View style={{ padding: 12 }}>
+        <Text style={{ fontWeight: "800", fontSize: 15 }}>{title}</Text>
+        <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }} numberOfLines={2}>{sub}</Text>
+      </View>
+    </Pressable>
+  );
+}
 
 function Choice({ on, title, sub, icon, onPress }: { on: boolean; title: string; sub?: string; icon?: IconName; onPress: () => void }) {
   return (
@@ -96,7 +113,9 @@ export default function Welcome() {
           <View>
             <Text style={{ fontSize: 26, fontWeight: "800" }}>{t("Who is using Kizayu?")}</Text>
             <Text style={{ color: colors.muted, marginTop: 6, marginBottom: 16 }}>{t("We'll show what matters to you first. You can change this later.")}</Text>
-            {ROLES.map(r => <Choice key={r.id} on={role === r.id} title={t(r.label)} sub={r.sub} icon={r.icon} onPress={() => pickRole(r.id)} />)}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+              {ROLES.map(r => <RoleCard key={r.id} on={role === r.id} title={t(r.label)} sub={r.sub} icon={r.icon} color={r.color} onPress={() => pickRole(r.id)} />)}
+            </View>
           </View>
         )}
         {step === 3 && (

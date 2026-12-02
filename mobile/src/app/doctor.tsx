@@ -11,6 +11,7 @@ import { Text } from "../components/Text";
 import { Avatar, Button, Card, Empty, ErrorView, Field, Header, IconButton, IconName, IconTile, Loading, Pill, Screen, SectionHeader, fmtWhen } from "../components/ui";
 import { colors, gradients, radius } from "../theme";
 import type { Circle, Doctor, DoctorDetail } from "../types";
+import { Backdrop } from "../components/Sheets";
 
 const RECORD_TILES: { type: string; label: string; icon: IconName }[] = [
   { type: "prescription", label: "Prescriptions", icon: "document-text" },
@@ -33,9 +34,7 @@ function AddDoctorSheet({ visible, onClose, onAdded }: { visible: boolean; onClo
   });
   const valid = mode === "email" ? /\S+@\S+\.\S+/.test(email) : name.trim().length >= 2 && specialty.trim().length >= 2;
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(10,13,18,0.55)", justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: colors.bg, padding: 20, borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
+    <Backdrop visible={visible} onClose={onClose}>
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: "center", marginBottom: 14 }} />
           <Text style={{ fontSize: 22, fontWeight: "800" }}>Add your doctor</Text>
           <Text style={{ color: colors.muted, marginTop: 4, marginBottom: 16 }}>Only you and the relatives you choose will see your doctor.</Text>
@@ -57,9 +56,7 @@ function AddDoctorSheet({ visible, onClose, onAdded }: { visible: boolean; onClo
             <Button title="Cancel" variant="soft" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Add doctor" onPress={() => add.mutate()} loading={add.isPending} disabled={!valid} style={{ flex: 1 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Backdrop>
   );
 }
 

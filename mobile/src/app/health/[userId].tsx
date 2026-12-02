@@ -11,6 +11,7 @@ import { useAuth } from "../../auth";
 import { Avatar, Button, Card, Empty, ErrorView, Field, Header, IconName, Loading, Screen, SectionHeader, fmtWhen, Pill } from "../../components/ui";
 import { colors, radius } from "../../theme";
 import type { HealthOverview, HealthRecord, Vital } from "../../types";
+import { Backdrop } from "../../components/Sheets";
 
 type Tab = "Overview" | "History" | "Reports";
 const VITALS: Record<Vital["type"], { label: string; unit: string; icon: IconName; color: string; placeholder: string }> = {
@@ -30,9 +31,7 @@ function AddVital({ visible, onClose }: { visible: boolean; onClose: () => void 
   });
   const valid = type === "bp" ? /^\d{2,3}\/\d{2,3}$/.test(value.trim()) : /^\d{2,3}$/.test(value.trim());
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: colors.bg, padding: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+    <Backdrop visible={visible} onClose={onClose}>
           <Text style={{ fontSize: 20, fontWeight: "800", marginBottom: 14 }}>Record a vital</Text>
           <View style={{ flexDirection: "row", gap: 8, marginBottom: 14 }}>
             {(Object.keys(VITALS) as Vital["type"][]).map(k => (
@@ -44,9 +43,7 @@ function AddVital({ visible, onClose }: { visible: boolean; onClose: () => void 
             <Button title="Cancel" variant="soft" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Save" onPress={() => add.mutate()} loading={add.isPending} disabled={!valid} style={{ flex: 1 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Backdrop>
   );
 }
 
@@ -62,9 +59,7 @@ function AddMedication({ visible, onClose }: { visible: boolean; onClose: () => 
     onError: e => showAlert("Couldn't save", e instanceof Error ? e.message : "Try again"),
   });
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: colors.bg, padding: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+    <Backdrop visible={visible} onClose={onClose}>
           <Text style={{ fontSize: 20, fontWeight: "800", marginBottom: 14 }}>Add medication</Text>
           <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" placeholder="Vitamin D" />
           <Field label="Schedule" value={schedule} onChangeText={setSchedule} autoCapitalize="sentences" />
@@ -74,9 +69,7 @@ function AddMedication({ visible, onClose }: { visible: boolean; onClose: () => 
             <Button title="Cancel" variant="soft" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Save" onPress={() => add.mutate()} loading={add.isPending} disabled={!name.trim() || !schedule.trim() || (!!remind && !clock)} style={{ flex: 1 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Backdrop>
   );
 }
 

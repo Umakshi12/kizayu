@@ -39,7 +39,7 @@ export function SimpleHome() {
   const done = !!ok.data?.doneToday;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 70, gap: 14 }}>
       <View>
         <Text style={{ color: colors.muted, fontSize: 16, fontWeight: "600" }}>{greeting()},</Text>
         <Text style={{ fontSize: 30, fontWeight: "800", letterSpacing: -0.5 }}>{user?.name.split(" ")[0]}</Text>

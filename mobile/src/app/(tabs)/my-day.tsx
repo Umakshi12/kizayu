@@ -12,6 +12,8 @@ import { colors, gradients, radius } from "../../theme";
 import { haptic } from "../../haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import type { Appointment, Task } from "../../types";
+import { Backdrop } from "../../components/Sheets";
+import { t } from "../../ui";
 
 const TASK_ICONS: Record<string, { name: IconName; color: string; bg: string }> = {
   pill: { name: "medkit", color: "#4F7DF3", bg: "#E5ECFF" },
@@ -39,9 +41,12 @@ function TaskRow({ task, onDone, busy }: { task: Task; onDone: () => void; busy:
         {sub ? <Text style={{ color: colors.muted, marginTop: 2 }}>{sub}</Text> : null}
       </View>
       {task.done ? (
-        <Ionicons name="checkmark-circle" size={32} color={colors.success} accessibilityLabel="Done" />
+        <Ionicons name="checkmark-circle" size={34} color={colors.success} accessibilityLabel="Done" />
       ) : (
-        <Button title="Done" onPress={onDone} loading={busy} style={{ paddingVertical: 8, paddingHorizontal: 18, minHeight: 36 }} />
+        <Pressable onPress={onDone} disabled={busy} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: false, busy }} accessibilityLabel={`Mark ${task.title} done`}
+          style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2.5, borderColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: busy ? 0.4 : 1 }}>
+          {busy && <Ionicons name="ellipsis-horizontal" size={16} color={colors.primary} />}
+        </Pressable>
       )}
     </Card>
   );
@@ -63,9 +68,7 @@ function AddTaskModal({ visible, onClose }: { visible: boolean; onClose: () => v
     onError: e => showAlert("Couldn't add task", e instanceof Error ? e.message : "Try again"),
   });
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: colors.bg, padding: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+    <Backdrop visible={visible} onClose={onClose}>
           <Text style={{ fontSize: 20, fontWeight: "800", marginBottom: 14 }}>New task</Text>
           <Field label="What do you need to do?" value={title} onChangeText={setTitle} autoCapitalize="sentences" placeholder="Take vitamins" />
           <View style={{ flexDirection: "row", gap: 12 }}>
@@ -84,9 +87,7 @@ function AddTaskModal({ visible, onClose }: { visible: boolean; onClose: () => v
             <Button title="Cancel" variant="soft" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Add task" onPress={() => add.mutate()} loading={add.isPending} disabled={!title.trim()} style={{ flex: 1 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Backdrop>
   );
 }
 
@@ -111,9 +112,7 @@ function AddAppointmentModal({ visible, onClose }: { visible: boolean; onClose: 
     onError: e => showAlert("Couldn't save", e instanceof Error ? e.message : "Try again"),
   });
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(10,13,18,0.55)", justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: colors.bg, padding: 20, borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
+    <Backdrop visible={visible} onClose={onClose}>
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: "center", marginBottom: 14 }} />
           <Text style={{ fontSize: 22, fontWeight: "800", marginBottom: 14 }}>New appointment</Text>
           <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
@@ -140,9 +139,7 @@ function AddAppointmentModal({ visible, onClose }: { visible: boolean; onClose: 
             <Button title="Cancel" variant="soft" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Save" onPress={() => add.mutate()} loading={add.isPending} disabled={!valid} style={{ flex: 1 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Backdrop>
   );
 }
 
@@ -172,20 +169,21 @@ export default function MyDay() {
       <Header title="My Day" subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
         right={<IconButton icon="add" label="Add task" tint={colors.primary} onPress={() => setAdding(true)} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <GradientCard>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.xl, padding: 16, borderWidth: 1, borderColor: colors.hairline }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.warnSoft, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name={new Date().getHours() < 17 ? "sunny" : "moon"} size={32} color={colors.warn} />
+            </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: "rgba(255,255,255,0.8)", fontWeight: "600" }}>Today's progress</Text>
-              <Text style={{ color: "#fff", fontSize: 26, fontWeight: "800", marginTop: 2 }}>{total ? `${finished} of ${total} done` : "Plan your day"}</Text>
+              <Text style={{ fontSize: 21, fontWeight: "800" }}>{new Date().getHours() < 12 ? t("Good morning") : new Date().getHours() < 17 ? t("Good afternoon") : t("Good evening")}!</Text>
+              <Text style={{ color: colors.muted, marginTop: 2 }}>{total ? (finished === total ? "All done for today. Well done!" : `${finished} of ${total} done. Keep going.`) : "Let's plan today's tasks."}</Text>
             </View>
-            <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>{Math.round(pct * 100)}%</Text>
-            </View>
+            <Text style={{ fontWeight: "800", fontSize: 18, color: colors.primary }}>{Math.round(pct * 100)}%</Text>
           </View>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.22)", marginTop: 16, overflow: "hidden" }}>
-            <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: colors.card }} />
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.card, marginTop: 14, overflow: "hidden" }}>
+            <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
           </View>
-        </GradientCard>
+        </View>
 
         <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
           {days.map(d => {
@@ -193,7 +191,7 @@ export default function MyDay() {
             return (
               <Pressable key={d.key} onPress={() => { haptic.select(); setSelected(d.key); }}
                 style={{ flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: radius.md, overflow: "hidden", backgroundColor: on ? "transparent" : colors.card, borderWidth: on ? 0 : 1, borderColor: colors.hairline }}>
-                {on && <LinearGradient colors={gradients.primary} style={StyleSheet.absoluteFill} />}
+                {on && <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
                 <Text style={{ color: on ? "rgba(255,255,255,0.85)" : colors.muted, fontWeight: "600", fontSize: 12 }}>{d.dow}</Text>
                 <Text style={{ color: on ? "#fff" : colors.text, fontWeight: "800", fontSize: 19, marginTop: 2 }}>{d.num}</Text>
               </Pressable>

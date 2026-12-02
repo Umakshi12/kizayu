@@ -11,6 +11,7 @@ import { Text, TextInput } from "../components/Text";
 import { Button, Card, Empty, ErrorView, Field, Header, IconButton, IconName, IconTile, Loading, Pill, Screen } from "../components/ui";
 import { colors, gradients, radius } from "../theme";
 import type { Circle, SharedList } from "../types";
+import { Backdrop } from "../components/Sheets";
 
 const ICONS: Record<string, IconName> = { cart: "cart", list: "list", airplane: "airplane", gift: "gift", home: "home", medkit: "medkit" };
 const GRADS = [gradients.ocean, gradients.success, gradients.sunrise, gradients.danger] as const;
@@ -29,9 +30,7 @@ function NewListSheet({ circleId, visible, onClose }: { circleId: string; visibl
     onError: e => showError("Couldn't create list", e),
   });
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: colors.bg, padding: 20, borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
+    <Backdrop visible={visible} onClose={onClose}>
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: "center", marginBottom: 14 }} />
           <Text style={{ fontSize: 22, fontWeight: "800", marginBottom: 12 }}>New list</Text>
           <Text style={{ fontWeight: "600", fontSize: 13, marginBottom: 8 }}>Quick start</Text>
@@ -51,9 +50,7 @@ function NewListSheet({ circleId, visible, onClose }: { circleId: string; visibl
             <Button title="Cancel" variant="soft" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Create" onPress={() => create.mutate()} loading={create.isPending} disabled={!title.trim()} style={{ flex: 1 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Backdrop>
   );
 }
 

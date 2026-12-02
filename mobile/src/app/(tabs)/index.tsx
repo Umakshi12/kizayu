@@ -12,7 +12,7 @@ import { APP_NAME } from "../../config";
 import { useNotifications } from "../../hooks";
 import { SosBanner } from "../../components/SosBanner";
 import { HomeMemories } from "../../components/Memories";
-import { TodayCard } from "../../components/TodayCard";
+import { ChatsPreview, ImOkStrip, NextCard, QuickTiles } from "../../components/HomeDash";
 import { SimpleHome } from "../../components/SimpleHome";
 import { useUi } from "../../uiPrefs";
 import { t } from "../../ui";
@@ -217,7 +217,7 @@ export default function Home() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "500" }}>{greeting()},</Text>
-          <Text style={{ fontSize: 22, fontWeight: "800", letterSpacing: -0.4 }} numberOfLines={1}>{first} 👋</Text>
+          <Text style={{ fontSize: 22, fontWeight: "800", letterSpacing: -0.4 }} numberOfLines={1}>{first}</Text>
         </View>
         <IconButton icon="search" label="Search" onPress={() => router.push("/search")} />
         <IconButton icon="notifications-outline" label={n.data?.unread ? `Notifications, ${n.data.unread} unread` : "Notifications"} badge={n.data?.unread} onPress={() => router.push("/notifications")} />
@@ -226,7 +226,7 @@ export default function Home() {
         <FlatList
           data={feed.data?.items ?? []}
           keyExtractor={p => p.id}
-          ListHeaderComponent={<View style={{ marginBottom: 10 }}><SosBanner /><TodayCard /><Stories /><HomeMemories /></View>}
+          ListHeaderComponent={<View style={{ marginBottom: 10 }}><SosBanner /><ImOkStrip /><Stories /><ChatsPreview /><QuickTiles /><NextCard /><HomeMemories /></View>}
           renderItem={({ item }) => <PostCard post={item} />}
           ListEmptyComponent={<Welcome name={first} />}
           ListFooterComponent={(feed.data?.items.length ?? 0) > 0 ? <Button title="Share a moment" icon="camera" variant="soft" onPress={() => router.navigate("/camera")} style={{ marginHorizontal: 16, marginTop: 4 }} /> : undefined}

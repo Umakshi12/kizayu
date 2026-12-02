@@ -29,7 +29,7 @@ homeRouter.get("/home/today", wrap(async (req, res) => {
     prisma.timetableSlot.findMany({ where: { userId: req.userId, OR: [{ date: today }, { weekday }] }, orderBy: { startMin: "asc" } }),
     prisma.assignment.findMany({ where: { userId: req.userId, done: false, dueDate: { not: null, lte: today } }, orderBy: { dueDate: "asc" }, take: 5 }),
     circleIds.length ? prisma.familyEvent.findMany({ where: { circleId: { in: circleIds } }, include: { circle: { select: { name: true } } } }) : Promise.resolve([]),
-    prisma.task.findMany({ where: { userId: req.userId }, select: { doneDate: true, doneCount: true, targetCount: true } }),
+    prisma.task.findMany({ where: { userId: req.userId }, select: { id: true, title: true, subtitle: true, dueTime: true, doneDate: true, doneCount: true, targetCount: true } }),
     prisma.habit.findMany({ where: { userId: req.userId, archived: false }, include: { logs: { where: { date: today }, select: { count: true } } } }),
     prisma.brainResult.findMany({ where: { userId: req.userId, date: { gte: addDays(today, -400) } }, select: { date: true } }),
   ]);
@@ -40,6 +40,11 @@ homeRouter.get("/home/today", wrap(async (req, res) => {
   if (okDue !== null && me.okLastDate !== today) items.push({ kind: "ok", id: "ok", title: "Tap I'm OK", sub: "Let your family know you're fine", at: atLocal(okDue), done: false, href: "/ok", urgent: nowMin >= okDue });
   if (checkIn) items.push({ kind: "checkin", id: checkIn.id, title: "Safe walk is on", sub: "Tap I'm safe when you arrive", at: checkIn.dueAt.toISOString(), done: false, href: "/checkin", urgent: true });
   for (const m of meetings) items.push({ kind: "meeting", id: m.id, title: m.title, sub: m.location ?? (m.link ? "Online meeting" : null), at: m.startsAt.toISOString(), done: m.startsAt < now, href: "/meetings" });
+  for (const k of tasks) {
+    const done = k.doneDate === today && k.doneCount >= k.targetCount, due = parseHHMM(k.dueTime);
+    if (done || due === null) continue; // tasks with a time appear in the day plan; untimed ones stay on My Day
+    items.push({ kind: "task", id: k.id, title: k.title, sub: k.subtitle ?? "My Day", at: atLocal(due), done: false, href: "/my-day", urgent: due + 30 < nowMin });
+  }
   for (const a of appts) items.push({ kind: "appointment", id: a.id, title: a.title, sub: "Appointment", at: a.startsAt.toISOString(), done: false, href: "/health/me" });
   for (const m of meds) {
     const due = parseHHMM(m.remindAt);

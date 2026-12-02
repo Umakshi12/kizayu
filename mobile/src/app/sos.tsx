@@ -268,7 +268,7 @@ export default function Sos() {
   };
 
   const shell = (children: React.ReactNode) => (
-    <View style={{ flex: 1, backgroundColor: colors.ink }}>
+    <View style={{ flex: 1, backgroundColor: colors.night }}>
       <SafeAreaView style={{ flex: 1 }}>{children}</SafeAreaView>
     </View>
   );

@@ -189,7 +189,7 @@ export default function WorkoutScreen() {
   }, [route, stage]);
 
   const shell = (children: React.ReactNode) => (
-    <View style={{ flex: 1, backgroundColor: colors.ink }}><SafeAreaView style={{ flex: 1 }}>{children}</SafeAreaView></View>
+    <View style={{ flex: 1, backgroundColor: colors.night }}><SafeAreaView style={{ flex: 1 }}>{children}</SafeAreaView></View>
   );
   const info = KIND_INFO[kind];
 

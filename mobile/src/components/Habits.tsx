@@ -13,9 +13,9 @@ import { Text } from "./Text";
 import { Button, Card, Empty, Field, IconName, IconTile, Loading, SectionHeader } from "./ui";
 
 export const HABIT_ICONS: IconName[] = ["star", "water", "walk", "book", "bed", "fitness", "heart", "leaf", "nutrition", "medkit", "sunny", "musical-notes"];
-const SUGGESTIONS: { title: string; icon: IconName; target?: number }[] = [
-  { title: "Drink water", icon: "water", target: 6 }, { title: "Walk", icon: "walk" }, { title: "Read", icon: "book" },
-  { title: "Sleep early", icon: "bed" }, { title: "Stretch", icon: "fitness" }, { title: "Call family", icon: "heart" },
+const SUGGESTIONS: { title: string; icon: IconName; target?: number; color: string }[] = [
+  { title: "Drink water", icon: "water", target: 6, color: "#2D9CDB" }, { title: "Walk", icon: "walk", color: "#18B26B" }, { title: "Read", icon: "book", color: "#2D6BFF" },
+  { title: "Sleep early", icon: "bed", color: "#6C63FF" }, { title: "Exercise", icon: "fitness", color: "#0088B8" }, { title: "Take medicine", icon: "medkit", color: "#E0559A" },
 ];
 
 function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible: boolean; onClose: () => void }) {
@@ -48,16 +48,23 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
     <Backdrop visible={visible} onClose={onClose}>
       <Text style={{ fontSize: 22, fontWeight: "800", marginBottom: 12 }}>{habit ? "Edit habit" : "New habit"}</Text>
       {!habit && (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-          {SUGGESTIONS.map(s => (
-            <Pressable key={s.title} onPress={() => { haptic.select(); setTitle(s.title); setIcon(s.icon); setTarget(s.target ?? 1); }}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: title === s.title ? colors.primarySoft : colors.card, borderWidth: 1, borderColor: title === s.title ? colors.primary : colors.border }}>
-              <Ionicons name={s.icon} size={14} color={colors.primary} /><Text style={{ fontWeight: "600", fontSize: 13 }}>{s.title}</Text>
-            </Pressable>
-          ))}
+        <>
+        <Text style={{ color: colors.muted, marginBottom: 12 }}>Choose a habit or create your own</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+          {SUGGESTIONS.map(s => {
+            const on = title === s.title;
+            return (
+              <Pressable key={s.title} onPress={() => { haptic.select(); setTitle(s.title); setIcon(s.icon); setTarget(s.target ?? 1); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+                style={{ width: "31%", alignItems: "center", gap: 8, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: on ? colors.primarySoft : colors.card, borderWidth: 2, borderColor: on ? colors.primary : colors.border }}>
+                <Ionicons name={s.icon} size={28} color={s.color} />
+                <Text style={{ fontWeight: "700", fontSize: 12, textAlign: "center" }} numberOfLines={1}>{s.title}</Text>
+              </Pressable>
+            );
+          })}
         </View>
+        </>
       )}
-      <Field label="What do you want to do every day?" value={title} onChangeText={setTitle} placeholder="Evening walk" maxLength={60} autoCapitalize="sentences" />
+      <Field label="Custom habit" value={title} onChangeText={setTitle} placeholder="Evening walk" maxLength={60} autoCapitalize="sentences" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
         {HABIT_ICONS.map(n => (
           <Pressable key={n} onPress={() => { haptic.select(); setIcon(n); }} accessibilityLabel={`Icon ${n}`}

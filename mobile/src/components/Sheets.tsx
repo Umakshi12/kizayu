@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { post } from "../api";
@@ -13,13 +14,17 @@ export type SheetAction = { label: string; icon: IconName; destructive?: boolean
 
 /** Bottom sheet: dims the screen, lifts above the keyboard, closes when you tap outside. */
 export function Backdrop({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+  // The sheet sits above the phone's own navigation buttons (and the iPhone home bar), so its buttons are never hidden.
+  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === "web" ? undefined : "padding"} style={{ flex: 1 }}>
         <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(10,13,18,0.55)", justifyContent: "flex-end" }}>
-          <Pressable onPress={() => undefined} style={{ backgroundColor: colors.bg, padding: 18, paddingBottom: 28, borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
+          <Pressable onPress={() => undefined} style={{ maxHeight: "92%", backgroundColor: colors.bg, paddingTop: 12, borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
             <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: "center", marginBottom: 14 }} />
-            {children}
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: Math.max(insets.bottom, 12) + 20 }}>
+              {children}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </KeyboardAvoidingView>

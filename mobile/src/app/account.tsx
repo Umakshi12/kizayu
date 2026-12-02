@@ -10,6 +10,7 @@ import { Text } from "../components/Text";
 import { Avatar, Button, Card, Empty, Field, Header, Screen, SectionHeader } from "../components/ui";
 import { colors, radius } from "../theme";
 import type { PublicUser } from "../types";
+import { Backdrop } from "../components/Sheets";
 
 function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { user, signOut } = useAuth();
@@ -27,9 +28,7 @@ function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: (
     finally { setBusy(false); }
   };
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(10,13,18,0.55)", justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: colors.bg, padding: 20, borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
+    <Backdrop visible={visible} onClose={onClose}>
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, alignSelf: "center", marginBottom: 14 }} />
           <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: colors.dangerSoft, alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
             <Ionicons name="warning" size={28} color={colors.danger} />
@@ -44,9 +43,7 @@ function DeleteAccountSheet({ visible, onClose }: { visible: boolean; onClose: (
             <Button title="Keep account" variant="soft" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Delete forever" variant="danger" onPress={run} loading={busy} disabled={confirm.trim() !== "DELETE" || (!!user?.hasPassword && !password)} style={{ flex: 1 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Backdrop>
   );
 }
 

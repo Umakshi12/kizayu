@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { haptic } from "../../haptics";
 import { Text, TextInput } from "../../components/Text";
 import { showAlert } from "../../alert";
 import { router } from "expo-router";
@@ -8,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post } from "../../api";
 import { pickAndUpload } from "../../media";
 import { Avatar, Button, Header, Screen, Pill } from "../../components/ui";
-import { colors, radius } from "../../theme";
+import { colors, gradients, radius } from "../../theme";
 import type { Circle } from "../../types";
 
 const MODES = [
@@ -65,10 +67,18 @@ export default function Share() {
     <Screen tab>
       <Header title="Share a moment" />
       <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
-          {MODES.map(m => (
-            <Pill key={m.key} label={m.label} active={mode === m.key} onPress={() => setMode(m.key)} />
-          ))}
+        {/* One segmented control: all four always fit, even on small phones. */}
+        <View style={{ flexDirection: "row", backgroundColor: colors.card, borderRadius: 999, padding: 4, borderWidth: 1, borderColor: colors.border, marginBottom: 8 }}>
+          {MODES.map(m => {
+            const on = mode === m.key;
+            return (
+              <Pressable key={m.key} onPress={() => { haptic.select(); setMode(m.key); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                style={{ flex: 1, borderRadius: 999, overflow: "hidden", paddingVertical: 10, alignItems: "center" }}>
+                {on && <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
+                <Text style={{ fontWeight: "700", fontSize: 13, color: on ? "#fff" : colors.muted }} numberOfLines={1}>{m.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
         <Text style={{ color: colors.muted, textAlign: "center", marginBottom: 14 }}>{MODES.find(m => m.key === mode)!.hint}</Text>
 
