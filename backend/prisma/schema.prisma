@@ -312,6 +312,8 @@ model Message {
   userId    String
   text      String?
   imageUrl  String?
+  audioUrl  String?  // voice note
+  audioSec  Int?     // its length in seconds
   createdAt DateTime @default(now())
   circle    Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
   user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)

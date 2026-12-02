@@ -1489,6 +1489,21 @@ async function main() {
   check("bad choices are refused", (await call("PUT", "/prefs/ui", outsider, { role: "king" })).status === 400 && (await call("PUT", "/prefs/ui", outsider, { language: "fr" })).status === 400);
   check("choices can be changed later", (await call("PUT", "/prefs/ui", outsider, { simpleMode: false, language: "en" })).data.simpleMode === false);
 
+
+  // ---- Voice notes in chat ----
+  section = "voice";
+  const m4a = Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from("ftypM4A "), Buffer.alloc(200, 1)]).toString("base64");
+  const voiceUp = await call("POST", "/uploads/audio", kid, { data: m4a, ext: "m4a" });
+  check("upload a voice note", voiceUp.status === 201 && /\.m4a$/.test(voiceUp.data.url), voiceUp.data);
+  check("a fake recording is refused", (await call("POST", "/uploads/audio", kid, { data: Buffer.from("hello there, not audio at all!").toString("base64"), ext: "m4a" })).status === 400 && (await call("POST", "/uploads/audio", kid, { data: m4a, ext: "exe" })).status === 400);
+  check("uploading needs sign-in", (await call("POST", "/uploads/audio", undefined, { data: m4a, ext: "m4a" })).status === 401);
+  const vm = await call("POST", `/circles/${hub.id}/messages`, kid, { audioUrl: voiceUp.data.url, audioSec: 7 });
+  check("send a voice note in chat", vm.status === 201 && vm.data.audioUrl === voiceUp.data.url && vm.data.audioSec === 7 && vm.data.text === null, vm.data);
+  check("the family is told it's a voice note", (await hubNotes(dad.user.id, "chat"))[0].body.includes("Voice note"));
+  check("voice notes show in the chat history", (await call("GET", `/circles/${hub.id}/messages`, dad.token)).data.some((m: any) => m.id === vm.data.id && m.audioSec === 7));
+  check("a voice note can't be absurdly long", (await call("POST", `/circles/${hub.id}/messages`, kid, { audioUrl: voiceUp.data.url, audioSec: 9999 })).status === 400);
+  check("deleting a voice note works", (await call("DELETE", `/messages/${vm.data.id}`, kid)).status === 204);
+
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";
 

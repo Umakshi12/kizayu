@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kizayu",
     "slug": "kizayu",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -78,7 +78,33 @@
           "microphonePermission": "Kizayu uses the microphone to record audio when you send an SOS, and shares it with your emergency contacts.",
           "recordAudioAndroid": true
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Kizayu uses the microphone to record voice notes you choose to send in chat."
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "KizayuToday",
+              "label": "Kizayu Today",
+              "description": "Your next things, streak and spending",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen"
+            }
+          ]
+        }
+      ],
+      "expo-asset"
     ],
     "scheme": "kizayu",
     "description": "Kizayu keeps families close: share moments, look after each other's health, plan the day together and stay safe.",

@@ -45,7 +45,7 @@ export interface DoctorDetail {
 export interface Game { id: string; title: string; tagline: string; icon: string }
 export interface LeaderboardRow { rank: number; user: PublicUser; score: number }
 
-export interface Message { id: string; circleId: string; text: string | null; imageUrl: string | null; createdAt: string; user: PublicUser }
+export interface Message { id: string; circleId: string; text: string | null; imageUrl: string | null; audioUrl?: string | null; audioSec?: number | null; createdAt: string; user: PublicUser }
 
 export interface SafetySettings { homeAlerts: boolean; sosAlert: boolean; shareJourney: boolean; sosRecording: boolean; homeLat: number | null; homeLng: number | null }
 export interface SharedLocation { user: PublicUser; lat: number; lng: number; label: string | null; updatedAt: string; sharingUntil: string }

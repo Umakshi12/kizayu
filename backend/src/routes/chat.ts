@@ -17,13 +17,13 @@ export const emitToCircle = (circleId: string, event: string, payload: unknown) 
 
 const include = { user: { select: publicUser }, circle: { select: { name: true } } } as const;
 
-export async function sendMessage(circleId: string, userId: string, text?: string, imageUrl?: string, opts: { silent?: boolean } = {}) {
-  if (!text && !imageUrl) throw new HttpError(400, "Message is empty");
-  const { circle, ...m } = await prisma.message.create({ data: { circleId, userId, text, imageUrl }, include });
+export async function sendMessage(circleId: string, userId: string, text?: string, imageUrl?: string, opts: { silent?: boolean; audioUrl?: string; audioSec?: number } = {}) {
+  if (!text && !imageUrl && !opts.audioUrl) throw new HttpError(400, "Message is empty");
+  const { circle, ...m } = await prisma.message.create({ data: { circleId, userId, text, imageUrl, audioUrl: opts.audioUrl, audioSec: opts.audioSec }, include });
   io?.to(roomOf(circleId)).emit("message", m);
   if (!opts.silent) {
     await notify(await circleMatesOf(userId, circleId), {
-      from: userId, kind: "chat", title: `${m.user.name} in ${circle.name}`, body: text ?? "📷 Photo", data: { screen: "chat", circleId },
+      from: userId, kind: "chat", title: `${m.user.name} in ${circle.name}`, body: text ?? (opts.audioUrl ? "🎤 Voice note" : "📷 Photo"), data: { screen: "chat", circleId },
     });
   }
   return m;
@@ -41,8 +41,8 @@ chatRouter.get("/circles/:id/messages", wrap(async (req, res) => {
 
 chatRouter.post("/circles/:id/messages", wrap(async (req, res) => {
   await assertInCircle(req.userId, req.params.id);
-  const b = parse(z.object({ text: z.string().trim().max(2000).optional(), imageUrl: z.string().url().optional() }), req.body);
-  res.status(201).json(await sendMessage(req.params.id, req.userId, b.text || undefined, b.imageUrl));
+  const b = parse(z.object({ text: z.string().trim().max(2000).optional(), imageUrl: z.string().url().optional(), audioUrl: z.string().url().optional(), audioSec: z.number().int().min(1).max(300).optional() }), req.body);
+  res.status(201).json(await sendMessage(req.params.id, req.userId, b.text || undefined, b.imageUrl, { audioUrl: b.audioUrl, audioSec: b.audioUrl ? b.audioSec : undefined }));
 }));
 
 // Delete your own chat message; everyone in the circle sees it disappear.
@@ -51,6 +51,7 @@ chatRouter.delete("/messages/:id", wrap(async (req, res) => {
   if (!m || m.userId !== req.userId) throw new HttpError(404, "Message not found");
   await prisma.message.delete({ where: { id: m.id } });
   await deleteStoredFile(m.imageUrl);
+  await deleteStoredFile(m.audioUrl);
   io?.to(roomOf(m.circleId)).emit("messageDeleted", { id: m.id, circleId: m.circleId });
   res.status(204).end();
 }));

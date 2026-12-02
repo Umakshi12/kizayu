@@ -11,12 +11,12 @@ export async function deleteAccount(userId: string) {
   const [posts, stories, messages, sosClips, albumPhotos, studyFiles] = await Promise.all([
     prisma.post.findMany({ where: { authorId: u.id }, select: { imageUrl: true } }),
     prisma.story.findMany({ where: { authorId: u.id }, select: { imageUrl: true } }),
-    prisma.message.findMany({ where: { userId: u.id }, select: { imageUrl: true } }),
+    prisma.message.findMany({ where: { userId: u.id }, select: { imageUrl: true, audioUrl: true } }),
     prisma.sosClip.findMany({ where: { event: { userId: u.id } }, select: { url: true } }),
     prisma.albumPhoto.findMany({ where: { uploadedById: u.id }, select: { url: true } }),
     prisma.studyNote.findMany({ where: { userId: u.id, kind: "file" }, select: { url: true } }),
   ]);
-  const files = [...posts.map(x => x.imageUrl), ...stories.map(x => x.imageUrl), ...messages.map(x => x.imageUrl), ...sosClips.map(x => x.url), ...albumPhotos.map(x => x.url), ...studyFiles.map(x => x.url)]
+  const files = [...posts.map(x => x.imageUrl), ...stories.map(x => x.imageUrl), ...messages.map(x => x.imageUrl), ...messages.map(x => x.audioUrl), ...sosClips.map(x => x.url), ...albumPhotos.map(x => x.url), ...studyFiles.map(x => x.url)]
     .concat(u.avatarUrl?.includes("/uploads/") ? [u.avatarUrl] : []);
 
   await prisma.$transaction(async tx => {

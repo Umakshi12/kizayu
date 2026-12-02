@@ -12,6 +12,7 @@ import { del, get, post, mediaUrl } from "../../api";
 import { getSocket } from "../../realtime";
 import { useAuth } from "../../auth";
 import { pickAndUpload } from "../../media";
+import { VoicePlayer, VoiceRecorder } from "../../components/VoiceNote";
 import { Avatar, ErrorView, Header, Loading, Screen } from "../../components/ui";
 import { colors, gradients, radius } from "../../theme";
 import type { Circle, Message } from "../../types";
@@ -29,6 +30,7 @@ function Bubble({ m, mine, showName, onMenu }: { m: Message; mine: boolean; show
         <View style={{ backgroundColor: mine ? "transparent" : colors.card, borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, padding: 11, overflow: "hidden", borderWidth: mine ? 0 : 1, borderColor: colors.hairline }}>
           {mine && <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
           {m.imageUrl && <Image source={{ uri: mediaUrl(m.imageUrl) }} style={{ width: 220, height: 160, borderRadius: radius.sm, marginBottom: m.text ? 6 : 0 }} />}
+          {m.audioUrl && <VoicePlayer url={m.audioUrl} seconds={m.audioSec ?? null} light={mine} />}
           {m.text ? (
             <Text style={{ color: mine ? "#fff" : colors.text, fontSize: 16 }}>
               {parts.map((p, i) => URL_RE.test(p)
@@ -78,7 +80,7 @@ export default function Chat() {
     return () => { socket.off("message", onMessage); socket.off("messageDeleted", onDeleted); };
   }, [circleId, qc]);
 
-  const send = useCallback(async (body: { text?: string; imageUrl?: string }) => {
+  const send = useCallback(async (body: { text?: string; imageUrl?: string; audioUrl?: string; audioSec?: number }) => {
     setSending(true);
     try {
       const m = await post<Message>(`/circles/${circleId}/messages`, body);
@@ -122,6 +124,7 @@ export default function Chat() {
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="camera" size={20} color="#fff" />
           </Pressable>
+          {!text.trim() && <VoiceRecorder disabled={sending} onSend={(audioUrl, audioSec) => send({ audioUrl, audioSec })} />}
           <TextInput value={text} onChangeText={setText} placeholder="Type a message…" placeholderTextColor={colors.muted} onSubmitEditing={submit} returnKeyType="send" maxLength={2000}
             style={{ flex: 1, backgroundColor: colors.bg, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16 }} />
           <Pressable onPress={submit} disabled={!text.trim() || sending} accessibilityLabel="Send message" hitSlop={8}>

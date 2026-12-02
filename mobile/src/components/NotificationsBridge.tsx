@@ -9,6 +9,7 @@ import { registerForPush, routeFor, unregisterPush } from "../push";
 import { get, put } from "../api";
 import { parseClock, syncReminders, type Reminder } from "../reminders";
 import { handleQuickReply, hideQuickAdd, restoreQuickAdd } from "../expenseQuick";
+import { refreshWidget } from "../widget/register";
 import type { Habit, HealthOverview, OkState, Task, TimetableSlot } from "../types";
 
 /** Wires push + realtime for the signed-in user: registers the device, handles taps, refreshes data live. */
@@ -46,6 +47,7 @@ export function NotificationsBridge() {
       // A reply typed while the app was closed is handed over when it next opens.
       void Notifications.getLastNotificationResponseAsync().then(r => { if (r) void handleQuickReply(r); }).catch(() => undefined);
       void restoreQuickAdd();
+      void refreshWidget();
     }
     return () => {
       socket?.off("notification", refresh);

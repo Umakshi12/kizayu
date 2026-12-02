@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../auth";
 import { UiProvider, useUi } from "../uiPrefs";
+import { FallWatch, fallListeners, isFallWatchOn } from "../components/FallWatch";
 import { NotificationsBridge, RemindersBridge } from "../components/NotificationsBridge";
 import { colors, isDarkTheme } from "../theme";
 
@@ -35,12 +36,15 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
   useEffect(() => { if (gaveUp) void SplashScreen.hideAsync().catch(() => undefined); }, [gaveUp]);
   // New accounts pick their role, language and text size once, before anything else.
   const { prefs, loaded } = useUi();
+  const [fallOn, setFallOn] = useState(isFallWatchOn());
+  useEffect(() => { fallListeners.add(setFallOn); return () => { fallListeners.delete(setFallOn); }; }, []);
   useEffect(() => { if (ready && user && loaded && !prefs.onboarded) router.replace("/welcome"); }, [ready, user?.id, loaded, prefs.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ready && !(gaveUp && fontsReady)) return null; // the splash screen stays up until fonts and the session are ready
   return (
     <>
       <NotificationsBridge />
       {user && <RemindersBridge />}
+      {user && <FallWatch enabled={fallOn} />}
       {/* Text size and language are read when screens draw, so a change redraws them all. */}
       <Stack key={`${prefs.textSize}-${prefs.language}`} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "slide_from_right" }}>
         <Stack.Protected guard={!!user} redirectTo="/sign-in">

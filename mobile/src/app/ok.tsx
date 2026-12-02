@@ -9,6 +9,8 @@ import { haptic } from "../haptics";
 import { parseClock, toHHMM } from "../reminders";
 import { Text } from "../components/Text";
 import { t } from "../ui";
+import { Switch } from "react-native";
+import { fallListeners, fallSupported, isFallWatchOn, setFallWatch } from "../components/FallWatch";
 import { Button, Card, Field, Header, Loading, Pill, Screen } from "../components/ui";
 import { colors, gradients } from "../theme";
 import type { OkState } from "../types";
@@ -24,6 +26,8 @@ export default function OkCheckin() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ["ok"] }); qc.invalidateQueries({ queryKey: ["home-today"] }); };
   const tap = useMutation({ mutationFn: () => post("/ok"), onSuccess: () => { haptic.success(); refresh(); }, onError: e => showError("Couldn't send", e) });
   const setTime = useMutation({ mutationFn: (time: string | null) => put("/ok/settings", { time }), onSuccess: () => { haptic.success(); setCustom(""); refresh(); }, onError: e => showError("Couldn't save", e) });
+  const [fall, setFall] = useState(isFallWatchOn());
+  const toggleFall = (v: boolean) => { haptic.select(); setFall(v); setFallWatch(v); fallListeners.forEach(f => f(v)); };
   const c = parseClock(custom);
   const d = q.data;
 
@@ -55,6 +59,19 @@ export default function OkCheckin() {
               <Button title={t("Save time")} onPress={() => c && setTime.mutate(toHHMM(c))} disabled={!c} loading={setTime.isPending} style={{ flex: 1 }} />
             </View>
           </Card>
+
+          {fallSupported && (
+            <Card style={{ padding: 16, gap: 8, marginTop: 14 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: "800", fontSize: 16 }}>{t("Fall alert (beta)")}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>{t("If the phone senses a fall, it asks if you're OK. No answer in 30 seconds alerts your family.")}</Text>
+                </View>
+                <Switch value={fall} onValueChange={toggleFall} trackColor={{ true: colors.primary, false: colors.border }} accessibilityLabel={t("Fall alert (beta)")} />
+              </View>
+              <Text style={{ color: colors.faint, fontSize: 11 }}>{t("Works while Kizayu is open on the screen. Dropping the phone can set it off, so just tap I'm OK.")}</Text>
+            </Card>
+          )}
         </ScrollView>
       )}
     </Screen>
