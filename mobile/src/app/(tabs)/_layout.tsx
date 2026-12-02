@@ -5,6 +5,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, glow, gradients } from "../../theme";
 import { haptic } from "../../haptics";
+import { useUi } from "../../uiPrefs";
+import { t } from "../../ui";
 
 const icon = (active: string, inactive: string) =>
   ({ color, focused }: { color: unknown; focused: boolean }) => (
@@ -17,6 +19,8 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, Platform.OS === "ios" ? 20 : 8); // room for the phone's navigation bar / home indicator
   const barHeight = 64 + bottom;
+  const { prefs } = useUi();
+  const hideStudy = prefs.simpleMode || prefs.role === "elder";
   return (
     <Tabs
       screenListeners={{ tabPress: () => haptic.select() }}
@@ -34,8 +38,8 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: colors.bg, paddingBottom: barHeight },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home", "home-outline") }} />
-      <Tabs.Screen name="my-day" options={{ title: "My Day", tabBarIcon: icon("checkbox", "checkbox-outline") }} />
+      <Tabs.Screen name="index" options={{ title: t("Home"), tabBarIcon: icon("home", "home-outline") }} />
+      <Tabs.Screen name="my-day" options={{ title: t("My Day"), tabBarIcon: icon("checkbox", "checkbox-outline") }} />
       <Tabs.Screen
         name="camera"
         options={{
@@ -55,9 +59,9 @@ export default function TabLayout() {
           ),
         }}
       />
-      <Tabs.Screen name="study" options={{ title: "Study", tabBarIcon: icon("school", "school-outline") }} />
-      <Tabs.Screen name="care" options={{ title: "Care", tabBarIcon: icon("heart", "heart-outline") }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: icon("person", "person-outline") }} />
+      <Tabs.Screen name="study" options={{ title: t("Study"), tabBarIcon: icon("school", "school-outline"), href: hideStudy ? null : undefined }} />
+      <Tabs.Screen name="care" options={{ title: t("Care"), tabBarIcon: icon("heart", "heart-outline") }} />
+      <Tabs.Screen name="profile" options={{ title: t("Profile"), tabBarIcon: icon("person", "person-outline") }} />
     </Tabs>
   );
 }

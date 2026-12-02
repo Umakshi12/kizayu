@@ -13,6 +13,9 @@ import { useNotifications } from "../../hooks";
 import { SosBanner } from "../../components/SosBanner";
 import { HomeMemories } from "../../components/Memories";
 import { TodayCard } from "../../components/TodayCard";
+import { SimpleHome } from "../../components/SimpleHome";
+import { useUi } from "../../uiPrefs";
+import { t } from "../../ui";
 import { haptic } from "../../haptics";
 import { pickAndUpload } from "../../media";
 import { Text } from "../../components/Text";
@@ -24,7 +27,7 @@ type Feed = { items: Post[]; nextCursor: string | null };
 
 const greeting = () => {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return t(h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
 };
 
 function Stories() {
@@ -203,6 +206,8 @@ export default function Home() {
   const feed = useQuery({ queryKey: ["feed"], queryFn: () => get<Feed>("/feed") });
   const n = useNotifications();
   const first = user?.name.split(" ")[0] ?? "";
+  const { prefs } = useUi();
+  if (prefs.simpleMode) return <Screen tab><SimpleHome /></Screen>;
 
   return (
     <Screen tab>

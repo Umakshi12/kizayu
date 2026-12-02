@@ -70,6 +70,11 @@ model User {
   recurringExpenses RecurringExpense[]
   okTime        String?  // "HH:MM": daily I'm OK check-in time; null = off
   okLastDate    String?  // last local day they tapped I'm OK
+  role          String?              // parent | student | elder | other, picked during onboarding
+  textSize      String   @default("normal") // normal | large
+  simpleMode    Boolean  @default(false) // big-button home for elders
+  language      String   @default("en")     // en | hi
+  onboarded     Boolean  @default(false)
   okAlertedDate String?  // last local day the family was alerted about a missed check-in
   meetingAlerts Boolean  @default(true)  // push 30 minutes before a Google Calendar meeting
   reminderCallsOn Boolean @default(false) // phone call 5 minutes before (opt-in)

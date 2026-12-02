@@ -10,6 +10,7 @@ import { useNotifications, usePremiumPlans } from "../../hooks";
 import { haptic } from "../../haptics";
 import { Avatar, Button, Card, IconName, IconTile } from "../../components/ui";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { t } from "../../ui";
 import { colors, glow, gradients, radius } from "../../theme";
 
 type Row = { icon: IconName; tint: string; bg: string; title: string; sub?: string; href: string; badge?: number };
@@ -56,6 +57,7 @@ export default function Profile() {
   const account: Row[] = [
     { icon: "notifications", tint: colors.primary, bg: colors.primarySoft, title: "Notifications", href: "/notifications", badge: notifications.data?.unread },
     { icon: "options", tint: colors.muted, bg: "#EEEDF3", title: "Notification settings", sub: "Choose what reaches you", href: "/notification-settings" },
+    { icon: "text", tint: colors.primary, bg: colors.primarySoft, title: t("Appearance and language"), sub: t("Text size, language, simple mode"), href: "/appearance" },
     { icon: "lock-closed", tint: colors.text, bg: "#EEEDF3", title: "Account & Security", sub: user.hasPassword ? "Password, email, phone" : "Add a password", href: "/account" },
     user.doctorId
       ? { icon: "medkit", tint: colors.success, bg: colors.successSoft, title: "Patient messages", sub: "Your doctor inbox", href: "/doctor-inbox" }

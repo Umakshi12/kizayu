@@ -24,3 +24,18 @@ prefsRouter.put("/prefs/notifications", wrap(async (req, res) => {
   const p = await prisma.notifyPrefs.upsert({ where: { userId: req.userId }, update: b, create: { userId: req.userId, ...b } });
   res.json(Object.fromEntries(FLAGS.map(f => [f, p[f]])));
 }));
+
+// How the app looks and behaves for this person: picked during onboarding, changeable in Profile.
+const UI_FIELDS = { role: true, textSize: true, simpleMode: true, language: true, onboarded: true } as const;
+
+prefsRouter.get("/prefs/ui", wrap(async (req, res) => {
+  res.json(await prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: UI_FIELDS }));
+}));
+
+prefsRouter.put("/prefs/ui", wrap(async (req, res) => {
+  const b = parse(z.object({
+    role: z.enum(["parent", "student", "elder", "other"]).optional(), textSize: z.enum(["normal", "large"]).optional(),
+    simpleMode: z.boolean().optional(), language: z.enum(["en", "hi"]).optional(), onboarded: z.boolean().optional(),
+  }), req.body);
+  res.json(await prisma.user.update({ where: { id: req.userId }, data: b, select: UI_FIELDS }));
+}));

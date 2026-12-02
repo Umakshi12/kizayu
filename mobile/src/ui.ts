@@ -1,0 +1,69 @@
+// Display settings that change how every screen looks: text size and language. They live here (not in React state) so
+// the shared Text component and the t() helper can read them anywhere; the app remounts its screens when they change.
+
+export type UiPrefs = { role: "parent" | "student" | "elder" | "other" | null; textSize: "normal" | "large"; simpleMode: boolean; language: "en" | "hi"; onboarded: boolean };
+export const DEFAULT_UI: UiPrefs = { role: null, textSize: "normal", simpleMode: false, language: "en", onboarded: true };
+
+let scale = 1;
+let lang: UiPrefs["language"] = "en";
+
+export function applyUi(p: Pick<UiPrefs, "textSize" | "language">) {
+  scale = p.textSize === "large" ? 1.2 : 1;
+  lang = p.language;
+}
+export const textScale = () => scale;
+export const currentLang = () => lang;
+
+/** Translate an English phrase. English is the key, so untranslated text simply shows in English. */
+export function t(en: string, vars?: Record<string, string | number>): string {
+  let s = lang === "hi" ? HI[en] ?? en : en;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  return s;
+}
+
+const HI: Record<string, string> = {
+  // tabs and greetings
+  "Home": "होम", "My Day": "मेरा दिन", "Study": "पढ़ाई", "Care": "देखभाल", "Profile": "प्रोफ़ाइल",
+  "Good morning": "सुप्रभात", "Good afternoon": "नमस्कार", "Good evening": "शुभ संध्या",
+  // Today card
+  "Today": "आज", "Now": "अभी", "Nothing scheduled": "आज कुछ तय नहीं है",
+  "Add medicines, classes or connect your calendar to see them here.": "दवाइयाँ, क्लास या अपना कैलेंडर जोड़ें, वे यहाँ दिखेंगे।",
+  "Add a task": "काम जोड़ें", "All done": "सब हो गया", "{n} to do": "{n} बाकी", "Add a habit": "आदत जोड़ें", "Brain Gym": "ब्रेन जिम",
+  "+{n} more today": "आज {n} और",
+  // daily check-in
+  "Daily check-in": "रोज़ की हाज़िरी", "Let your family know you're fine": "परिवार को बताएँ कि आप ठीक हैं",
+  "I'm OK": "मैं ठीक हूँ", "Done today": "आज हो गया", "Tap I'm OK": "\"मैं ठीक हूँ\" दबाएँ",
+  "Your family knows you're fine today.": "आपके परिवार को पता है कि आज आप ठीक हैं।",
+  "Tap once a day so your family knows you're fine.": "दिन में एक बार दबाएँ, ताकि परिवार जाने कि आप ठीक हैं।",
+  "Check-in time": "हाज़िरी का समय", "Save time": "समय सेव करें", "Turn off": "बंद करें", "Or another time": "या कोई और समय",
+  // simple home
+  "Call for help": "मदद बुलाएँ", "Family chat": "परिवार से बात", "Medicines": "दवाइयाँ", "Photos": "फ़ोटो", "Family": "परिवार",
+  "Hold to send SOS": "SOS भेजने के लिए दबाकर रखें", "Messages": "संदेश",
+  // care sections
+  "Health and safety": "सेहत और सुरक्षा", "Together": "साथ में", "Money": "पैसे", "Move and play": "खेल-कूद",
+  "Health Vault": "सेहत की जानकारी", "Family Doctor": "फ़ैमिली डॉक्टर", "Safety": "सुरक्षा", "Safe walk": "सुरक्षित सफ़र",
+  "Emergency card": "इमरजेंसी कार्ड", "Daily I'm OK": "रोज़ \"मैं ठीक हूँ\"", "Calendar": "कैलेंडर", "Meetings": "मीटिंग",
+  "Family lists": "परिवार की सूची", "Chores & rewards": "काम और इनाम", "Photo albums": "फ़ोटो एल्बम",
+  "Expenses": "खर्च", "Add expense": "खर्च जोड़ें", "Split bills": "बिल बाँटें", "Fitness": "फ़िटनेस", "Badges": "बैज", "Games": "खेल",
+  // profile and settings
+  "Appearance and language": "दिखावट और भाषा", "Text size, language, simple mode": "अक्षर का आकार, भाषा, आसान मोड",
+  "Language": "भाषा", "Text size": "अक्षर का आकार", "Normal": "सामान्य", "Large": "बड़ा",
+  "Simple mode": "आसान मोड", "Big buttons for the things you use most": "ज़्यादा काम की चीज़ों के लिए बड़े बटन",
+  "I use Kizayu as": "मैं Kizayu का इस्तेमाल करता/करती हूँ", "A parent": "माता-पिता के रूप में", "A student": "विद्यार्थी के रूप में",
+  "A grandparent": "दादा-दादी / नाना-नानी के रूप में", "Someone else": "किसी और रूप में",
+  // onboarding
+  "Welcome to Kizayu": "Kizayu में आपका स्वागत है", "Continue": "आगे बढ़ें", "Get started": "शुरू करें", "Skip": "छोड़ें", "Back": "पीछे",
+  "Choose your language": "अपनी भाषा चुनें", "Who is using Kizayu?": "Kizayu कौन इस्तेमाल कर रहा है?",
+  "We'll show what matters to you first. You can change this later.": "जो आपके काम का है, वह पहले दिखेगा। इसे बाद में बदल सकते हैं।",
+  "Make it easy to read": "पढ़ने में आसान बनाएँ", "You're all set": "सब तैयार है",
+  "Stay close": "साथ रहें", "Stay safe": "सुरक्षित रहें", "Stay on track": "सही राह पर रहें",
+  "Private circles for your family: photos, chat and a shared calendar.": "आपके परिवार के लिए निजी ग्रुप: फ़ोटो, चैट और साझा कैलेंडर।",
+  "SOS, location sharing and a daily I'm OK for grandparents.": "SOS, लोकेशन शेयर करना और बड़ों के लिए रोज़ \"मैं ठीक हूँ\"।",
+  "Medicines, habits, studies and expenses in one place.": "दवाइयाँ, आदतें, पढ़ाई और खर्च, सब एक जगह।",
+  "Daily I'm OK check-in": "रोज़ \"मैं ठीक हूँ\" हाज़िरी",
+  "Tap one button each day. If you forget, your family gets a message.": "रोज़ एक बटन दबाएँ। भूल जाएँ तो परिवार को संदेश जाएगा।",
+  "Set it up later": "बाद में सेट करें",
+  "Overdue": "समय निकल गया", "Due today": "आज जमा करना है", "Taken": "ले ली", "Study time": "पढ़ाई का समय", "Happening now": "अभी चल रहा है",
+  "Appointment": "अपॉइंटमेंट", "Birthday": "जन्मदिन", "Anniversary": "सालगिरह", "Online meeting": "ऑनलाइन मीटिंग", "Safe walk is on": "सुरक्षित सफ़र चालू है",
+  "Tap I'm safe when you arrive": "पहुँचने पर \"मैं सुरक्षित हूँ\" दबाएँ",
+};

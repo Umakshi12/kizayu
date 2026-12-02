@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { StyleSheet, Text as RNText, TextInput as RNTextInput, TextStyle } from "react-native";
 import { colors, fonts } from "../theme";
+import { textScale } from "../ui";
 
 // App-wide text that uses Plus Jakarta Sans. Custom fonts need one family per weight (Android ignores
 // fontWeight with custom fonts), so fontWeight is translated into the matching font file here.
@@ -12,9 +13,12 @@ const FAMILY: Record<string, string> = {
 
 function withFont(style: unknown, base: TextStyle): TextStyle {
   const flat = (StyleSheet.flatten(style as TextStyle) ?? {}) as TextStyle;
-  if (flat.fontFamily) return { ...base, ...flat };
+  // "Large text" (Profile → Appearance) scales every size in the app from this one place.
+  const k = textScale();
+  const sized = k === 1 ? {} : { fontSize: (flat.fontSize ?? base.fontSize ?? 15) * k, ...(flat.lineHeight ? { lineHeight: flat.lineHeight * k } : {}) };
+  if (flat.fontFamily) return { ...base, ...flat, ...sized };
   const { fontWeight, ...rest } = flat;
-  return { ...base, ...rest, fontFamily: FAMILY[String(fontWeight ?? "400")] ?? fonts.regular };
+  return { ...base, ...rest, ...sized, fontFamily: FAMILY[String(fontWeight ?? "400")] ?? fonts.regular };
 }
 
 export function Text({ style, ...props }: ComponentProps<typeof RNText>) {

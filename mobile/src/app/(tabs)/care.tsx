@@ -8,6 +8,7 @@ import { useAuth } from "../../auth";
 import { haptic } from "../../haptics";
 import { SosBanner } from "../../components/SosBanner";
 import { OkFamilyCard } from "../../components/OkFamilyCard";
+import { t } from "../../ui";
 import { Text } from "../../components/Text";
 import { Avatar, Card, Empty, ErrorView, GradientCard, Header, IconName, IconTile, Loading, Pill, Screen, SectionHeader, timeAgo } from "../../components/ui";
 import { colors, gradients, radius, statusColor } from "../../theme";
@@ -142,13 +143,13 @@ export default function Care() {
 
           {SECTIONS.map(sec => (
             <View key={sec.title}>
-              <SectionHeader title={sec.title} />
+              <SectionHeader title={t(sec.title)} />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
                 {sec.tools.map(sc => (
                   <Card key={sc.label} onPress={() => router.push(sc.href as never)} style={{ width: "47.8%", padding: 14, gap: 10 }}>
                     <IconTile icon={sc.icon} gradient={sc.grad} size={42} />
                     <View>
-                      <Text style={{ fontWeight: "700" }}>{sc.label}</Text>
+                      <Text style={{ fontWeight: "700" }}>{t(sc.label)}</Text>
                       <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{sc.caption}</Text>
                     </View>
                   </Card>

@@ -1479,6 +1479,16 @@ async function main() {
   await prisma.splitExpense.deleteMany({ where: { circleId: hub.id } });
   await prisma.splitSettlement.deleteMany({ where: { circleId: hub.id } });
 
+
+  // ---- Onboarding and display preferences ----
+  section = "ui-prefs";
+  const ui0 = await call("GET", "/prefs/ui", outsider);
+  check("new accounts start un-onboarded with normal text in English", ui0.data.onboarded === false && ui0.data.textSize === "normal" && ui0.data.simpleMode === false && ui0.data.language === "en" && ui0.data.role === null, ui0.data);
+  const ui1 = await call("PUT", "/prefs/ui", outsider, { role: "elder", textSize: "large", simpleMode: true, language: "hi", onboarded: true });
+  check("onboarding choices are saved", ui1.data.role === "elder" && ui1.data.textSize === "large" && ui1.data.simpleMode && ui1.data.language === "hi" && ui1.data.onboarded, ui1.data);
+  check("bad choices are refused", (await call("PUT", "/prefs/ui", outsider, { role: "king" })).status === 400 && (await call("PUT", "/prefs/ui", outsider, { language: "fr" })).status === 400);
+  check("choices can be changed later", (await call("PUT", "/prefs/ui", outsider, { simpleMode: false, language: "en" })).data.simpleMode === false);
+
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";
 

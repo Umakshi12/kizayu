@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
@@ -9,6 +9,7 @@ import { useFonts } from "expo-font";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../auth";
+import { UiProvider, useUi } from "../uiPrefs";
 import { NotificationsBridge, RemindersBridge } from "../components/NotificationsBridge";
 import { colors } from "../theme";
 
@@ -32,12 +33,16 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => { const t = setTimeout(() => setGaveUp(true), 20_000); return () => clearTimeout(t); }, []);
   useEffect(() => { if (gaveUp) void SplashScreen.hideAsync().catch(() => undefined); }, [gaveUp]);
+  // New accounts pick their role, language and text size once, before anything else.
+  const { prefs, loaded } = useUi();
+  useEffect(() => { if (ready && user && loaded && !prefs.onboarded) router.replace("/welcome"); }, [ready, user?.id, loaded, prefs.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ready && !(gaveUp && fontsReady)) return null; // the splash screen stays up until fonts and the session are ready
   return (
     <>
       <NotificationsBridge />
       {user && <RemindersBridge />}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "slide_from_right" }}>
+      {/* Text size and language are read when screens draw, so a change redraws them all. */}
+      <Stack key={`${prefs.textSize}-${prefs.language}`} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "slide_from_right" }}>
         <Stack.Protected guard={!!user} redirectTo="/sign-in">
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="post/[id]" />
@@ -72,6 +77,8 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="search" options={{ animation: "fade" }} />
           <Stack.Screen name="expenses" />
           <Stack.Screen name="ok" />
+          <Stack.Screen name="welcome" options={{ animation: "fade", gestureEnabled: false }} />
+          <Stack.Screen name="appearance" />
           <Stack.Screen name="split" />
           <Stack.Screen name="expense-add" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="brain" />
@@ -129,9 +136,11 @@ export default function RootLayout() {
         <AuthProvider>
           <StatusBar style="dark" />
           {/* If a font fails to load, carry on with the system font rather than blocking the app. */}
-          <WebFrame>
-            <Navigator fontsReady={fontsLoaded || !!fontError} />
-          </WebFrame>
+          <UiProvider>
+            <WebFrame>
+              <Navigator fontsReady={fontsLoaded || !!fontError} />
+            </WebFrame>
+          </UiProvider>
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
