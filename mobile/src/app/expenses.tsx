@@ -221,7 +221,7 @@ export default function Expenses() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: "700" }}>Quick add from the notification bar</Text>
-                    <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Pull down, tap Add expense, type "250 food lunch", done.</Text>
+                    <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Pull down, tap Add expense and type "250 food lunch". Type just "250" and it asks what it was for, right there. The app never opens.</Text>
                   </View>
                   <Switch value={quickOn} onValueChange={toggleQuick} trackColor={{ true: colors.primary, false: colors.border }} accessibilityLabel="Quick add from the notification bar" />
                 </View>
