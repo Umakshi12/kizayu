@@ -58,6 +58,7 @@ export function createApp() {
   app.get("/", (_req, res) => res.json({ app: APP_NAME, status: "ok" }));
   app.get("/health", (_req, res) => res.json({ ok: true }));
 
+  app.use("/delete-account", authLimit); // the public deletion page checks passwords, so it gets the sign-in rate limit
   app.use(legalRouter); // public /privacy and /terms pages for the store listings
   app.use(sosPublicRouter); // public private-link page for SOS contacts: /s/<token>
   app.use(authRouter); // public: signup, login, OTP, Google, password reset (/me is protected inside)

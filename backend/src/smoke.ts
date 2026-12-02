@@ -829,18 +829,22 @@ async function main() {
 
   // ---- calendar
   section = "calendar";
-  const inDays = (n: number, h = 10) => new Date(Date.UTC(2026, 10, 25 + n, h, 0)).toISOString();
+  const calBase = new Date(); calBase.setUTCHours(0, 0, 0, 0);
+  const inDays = (n: number, h = 10) => new Date(calBase.getTime() + n * 86400e3 + h * 3600e3).toISOString();
+  const bdayOcc = new Date(calBase.getTime() + 10 * 86400e3); // a birthday 10 days from now
+  const bdayMD = bdayOcc.toISOString().slice(5, 10), bdayYear = bdayOcc.getUTCFullYear();
+  const nextYearOcc = Date.UTC(bdayYear + 1, bdayOcc.getUTCMonth(), bdayOcc.getUTCDate());
   check("outsiders can't add events to my circle", (await call("POST", "/events", outsider, { circleId: hub.id, title: "x", startsAt: inDays(5) })).status === 403);
   check("an event needs a title", (await call("POST", "/events", kid, { circleId: hub.id, title: " ", startsAt: inDays(5) })).status === 400);
   const evA = await call("POST", "/events", kid, { circleId: hub.id, title: "Sunday lunch", startsAt: inDays(3), notes: "At Nani's" });
   check("add an event", evA.status === 201);
   check("the rest of the family hears about it", (await hubNotes(demo.user.id, "event")).some(n => n.body.startsWith("Sunday lunch")) && !(await hubNotes(mom.user.id, "event")).some(n => n.body.startsWith("Sunday lunch")));
-  const bday = await call("POST", "/events", parent, { circleId: hub.id, title: "Mom's birthday", kind: "birthday", startsAt: "1968-11-28T00:00:00.000Z", allDay: true });
+  const bday = await call("POST", "/events", parent, { circleId: hub.id, title: "Mom's birthday", kind: "birthday", startsAt: `1968-${bdayMD}T00:00:00.000Z`, allDay: true });
   check("a birthday repeats every year by itself", bday.status === 201 && (await prisma.familyEvent.findUnique({ where: { id: bday.data.id } }))!.repeat === "yearly");
   const win = (a: string, b: string) => `from=${encodeURIComponent(a)}&to=${encodeURIComponent(b)}&circleId=${hub.id}`;
   const list = await call("GET", `/events?${win(inDays(0), inDays(30))}`, dad.token);
-  check("yearly events show up in this year's window", list.data.length === 2 && list.data.some((e: any) => e.title === "Sunday lunch") && list.data.some((e: any) => e.title === "Mom's birthday" && e.startsAt.startsWith("2026-11-28")) && list.data[0].startsAt <= list.data[1].startsAt, list.data.map((e: any) => [e.title, e.startsAt]));
-  check("and again in next year's window", (await call("GET", `/events?${win("2027-11-01T00:00:00.000Z", "2027-12-31T00:00:00.000Z")}`, dad.token)).data.some((e: any) => e.title === "Mom's birthday" && e.startsAt.startsWith("2027-11-28")));
+  check("yearly events show up in this year's window", list.data.length === 2 && list.data.some((e: any) => e.title === "Sunday lunch") && list.data.some((e: any) => e.title === "Mom's birthday" && e.startsAt.startsWith(`${bdayYear}-${bdayMD}`)) && list.data[0].startsAt <= list.data[1].startsAt, list.data.map((e: any) => [e.title, e.startsAt]));
+  check("and again in next year's window", (await call("GET", `/events?${win(new Date(nextYearOcc - 15 * 86400e3).toISOString(), new Date(nextYearOcc + 15 * 86400e3).toISOString())}`, dad.token)).data.some((e: any) => e.title === "Mom's birthday" && e.startsAt.startsWith(`${bdayYear + 1}-${bdayMD}`)));
   check("a window can't be absurdly long", (await call("GET", `/events?${win("2026-01-01T00:00:00.000Z", "2030-01-01T00:00:00.000Z")}`, dad.token)).status === 400);
   check("outsiders can't see the calendar", (await call("GET", `/events?circleId=${hub.id}`, outsider)).status === 403);
   check("a past one-off date is rejected", (await call("POST", "/events", kid, { circleId: hub.id, title: "old", startsAt: "2020-01-01T10:00:00.000Z" })).status === 400);
@@ -863,7 +867,7 @@ async function main() {
   check("no reminder when it's far away", (await evMod.runEventReminders(new Date("2026-12-05T14:00:00Z"))) === 0);
   check("day-before reminder goes to everyone, once", (await evMod.runEventReminders(new Date("2026-12-09T20:00:00Z"))) === 1 && (await evMod.runEventReminders(new Date("2026-12-09T20:30:00Z"))) === 0 && (await hubNotes(dad.user.id, "event")).length === nEv0 + 1);
   check("an hour-before reminder follows", (await evMod.runEventReminders(new Date("2026-12-10T13:30:00Z"))) === 1 && (await hubNotes(dad.user.id, "event"))[0].title.includes("within the hour"));
-  check("the birthday reminder fires the day before", (await evMod.runEventReminders(new Date("2026-11-27T12:00:00Z"))) >= 1 && (await hubNotes(dad.user.id, "event")).some(n => n.title.includes("Tomorrow: Mom's birthday")));
+  check("the birthday reminder fires the day before", (await evMod.runEventReminders(new Date(bdayOcc.getTime() - 12 * 3600e3))) >= 1 && (await hubNotes(dad.user.id, "event")).some(n => n.title.includes("Tomorrow: Mom's birthday")));
   check("a leap-day birthday lands on Feb 28 in normal years", evMod.nextOccurrence({ startsAt: new Date("2000-02-29T00:00:00Z"), repeat: "yearly" }, new Date("2027-01-01T00:00:00Z"))!.toISOString().startsWith("2027-02-28"));
   await prisma.familyEvent.delete({ where: { id: hubEv.id } });
   check("delete an event", (await call("DELETE", `/events/${bday.data.id}`, parent)).status === 204);
@@ -1146,6 +1150,26 @@ async function main() {
   llm.close();
   void callsBefore;
   await prisma.assignment.deleteMany({ where: { userId: kidId } });
+
+
+  // ---- Public account deletion page (Play Store requirement) ----
+  section = "delete-page";
+  const dp = await fetch(base + "/delete-account");
+  const dpHtml = await dp.text();
+  check("the deletion page is public and explains what is deleted", dp.status === 200 && dpHtml.includes("Delete your account") && dpHtml.includes("Account &amp; Security") && dpHtml.includes("<form"), dp.status);
+  const delUser = "webdel" + Date.now();
+  const delSu = await call("POST", "/auth/signup", undefined, { name: "Web Delete", username: delUser, email: `${delUser}@x.test`, password: "webdelete123" });
+  await call("POST", "/posts", delSu.data.token, { text: "bye", circleIds: [] });
+  const form = (f: Record<string, string>) => fetch(base + "/delete-account", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(f).toString() });
+  const noTick = await form({ email: `${delUser}@x.test`, password: "webdelete123" });
+  check("deleting needs the confirm box", noTick.status === 400 && (await noTick.text()).includes("tick the box") && !!(await prisma.user.findUnique({ where: { id: delSu.data.user.id } })));
+  const wrongPw = await form({ email: `${delUser}@x.test`, password: "nope", confirm: "yes" });
+  const unknown = await form({ email: `nobody${Date.now()}@x.test`, password: "nope", confirm: "yes" });
+  const wrongHtml = await wrongPw.text(), unknownHtml = await unknown.text();
+  check("a wrong password deletes nothing and looks the same as an unknown email", wrongPw.status === 400 && unknown.status === 400 && wrongHtml.includes("don't match") && unknownHtml.includes("don't match") && !!(await prisma.user.findUnique({ where: { id: delSu.data.user.id } })));
+  const okDel = await form({ email: `${delUser.toUpperCase()}@x.test`, password: "webdelete123", confirm: "yes" });
+  check("the right email and password delete the account and its data", okDel.status === 200 && (await okDel.text()).includes("have been deleted") && !(await prisma.user.findUnique({ where: { id: delSu.data.user.id } })) && (await prisma.post.count({ where: { authorId: delSu.data.user.id } })) === 0);
+  check("the deleted account can no longer sign in", (await call("POST", "/auth/login", undefined, { email: `${delUser}@x.test`, password: "webdelete123" })).status === 401);
 
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";

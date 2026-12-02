@@ -1,4 +1,7 @@
-import { Router } from "express";
+import express, { Router } from "express";
+import bcrypt from "bcryptjs";
+import { prisma } from "../db";
+import { deleteAccount } from "../services/account";
 import { APP_NAME, CONTACT_EMAIL } from "../config";
 
 // Public Privacy Policy and Terms pages. The app stores require a web link to these in the listing.
@@ -11,7 +14,7 @@ const PRIVACY: [string, string][] = [
   ["Who can see your information", "Members of the circles you share with. A doctor sees your health records only after you add them, and you choose which relatives can see them through that doctor. Service providers that host the app for us (cloud hosting, push notification, SMS and email delivery) process data only on our behalf."],
   ["Health information", "Health data is visible only as described above. You can edit or delete it at any time."],
   ["Location", "Location is collected only while you are sharing it, sharing stops automatically after the time you choose, and you can stop it at any time. We use it to show you on your circle's map and for arrived-home alerts."],
-  ["Deleting your data", `You can delete your account at any time in the app (Profile → Account & Security → Delete account). This permanently removes your account, posts, photos, messages, health data and location. You can also email ${CONTACT_EMAIL}.`],
+  ["Deleting your data", `You can delete your account at any time in the app (Profile → Account & Security → Delete account). This permanently removes your account, posts, photos, messages, health data and location. You can also delete it on the web at /delete-account, or email ${CONTACT_EMAIL}.`],
   ["Emergency (SOS) recording", "If you turn on SOS recording and trigger an SOS, the app records short video and audio clips and shares them, with your location, through a private link that is sent to the emergency contacts you chose and shown to people in your circles. Recording only happens during an SOS you start, while the app is open, with a visible on-screen indicator. Clips are deleted automatically after 30 days, or when you delete your account."],
   ["Security", "Data is sent over encrypted connections, passwords and one-time codes are stored hashed, and access is limited to what each feature needs."],
   ["Children", `${APP_NAME} is not intended for children under 13 (or the minimum age in your country) without a parent or guardian.`],
@@ -40,3 +43,39 @@ ${sections.map(([h, b]) => `<h2>${esc(h)}</h2><p>${esc(b)}</p>`).join("\n")}</ma
 
 legalRouter.get("/privacy", (_req, res) => res.type("html").send(page("Privacy Policy", PRIVACY)));
 legalRouter.get("/terms", (_req, res) => res.type("html").send(page("Terms of Service", TERMS)));
+
+// ---------- Public account deletion page (Google Play asks for a web link, not only an in-app button) ----------
+const DELETE_INFO: [string, string][] = [
+  ["In the app", "Open Kizayu, go to Profile, then Account & Security, then Delete account."],
+  ["What is deleted", "Your account, profile, posts, photos, chats, health records, location history, SOS recordings, habits, study data and buddy chats. Circles you own pass to the next member, or are removed if you were the only one. Deletion is permanent and happens straight away."],
+  ["Signed up with a phone number or Google?", `Delete your account from inside the app, or write to ${CONTACT_EMAIL} from the email linked to your account and we will delete it within 7 days.`],
+];
+
+const deletePage = (message?: { ok: boolean; text: string }) => page("Delete your account", DELETE_INFO).replace("</main>", `
+<h2>Delete with your email and password</h2>
+${message ? `<p style="padding:12px 14px;border-radius:12px;background:${message.ok ? "#E3F8EE;color:#0E7D4B" : "#FDE8EC;color:#B42341"}">${esc(message.text)}</p>` : ""}
+${message?.ok ? "" : `<form method="post" action="/delete-account" style="display:grid;gap:10px;max-width:420px">
+<input name="email" type="email" required placeholder="Email" autocomplete="email" style="padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px">
+<input name="password" type="password" required placeholder="Password" autocomplete="current-password" style="padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px">
+<label style="font-size:14px"><input name="confirm" type="checkbox" value="yes" required> I understand this permanently deletes my account and all my data.</label>
+<button type="submit" style="padding:12px;border:0;border-radius:999px;background:#B42341;color:#fff;font-size:16px;font-weight:700">Delete my account</button>
+</form>`}</main>`);
+
+legalRouter.get("/delete-account", (_req, res) => res.type("html").send(deletePage()));
+
+legalRouter.post("/delete-account", express.urlencoded({ extended: false, limit: "10kb" }), async (req, res) => {
+  const email = String(req.body?.email ?? "").trim().toLowerCase();
+  const password = String(req.body?.password ?? "");
+  const fail = (text: string) => res.status(400).type("html").send(deletePage({ ok: false, text }));
+  if (req.body?.confirm !== "yes") return fail("Please tick the box to confirm.");
+  try {
+    const u = email ? await prisma.user.findFirst({ where: { email } }) : null;
+    // Same answer for an unknown email and a wrong password, so the page can't be used to find out who has an account.
+    if (!u?.passwordHash || !(await bcrypt.compare(password, u.passwordHash))) return fail("That email and password don't match an account. If you signed up with a phone number or Google, use the app or email us.");
+    await deleteAccount(u.id);
+    res.type("html").send(deletePage({ ok: true, text: "Your account and all your data have been deleted." }));
+  } catch (e) {
+    console.warn("[delete-account]", (e as Error).message);
+    res.status(500).type("html").send(deletePage({ ok: false, text: `Something went wrong. Please try again, or email ${CONTACT_EMAIL}.` }));
+  }
+});
