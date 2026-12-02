@@ -35,6 +35,9 @@ homeRouter.get("/home/today", wrap(async (req, res) => {
   ]);
 
   const items: Item[] = [];
+  const me = await prisma.user.findUniqueOrThrow({ where: { id: req.userId }, select: { okTime: true, okLastDate: true } });
+  const okDue = parseHHMM(me.okTime);
+  if (okDue !== null && me.okLastDate !== today) items.push({ kind: "ok", id: "ok", title: "Tap I'm OK", sub: "Let your family know you're fine", at: atLocal(okDue), done: false, href: "/ok", urgent: nowMin >= okDue });
   if (checkIn) items.push({ kind: "checkin", id: checkIn.id, title: "Safe walk is on", sub: "Tap I'm safe when you arrive", at: checkIn.dueAt.toISOString(), done: false, href: "/checkin", urgent: true });
   for (const m of meetings) items.push({ kind: "meeting", id: m.id, title: m.title, sub: m.location ?? (m.link ? "Online meeting" : null), at: m.startsAt.toISOString(), done: m.startsAt < now, href: "/meetings" });
   for (const a of appts) items.push({ kind: "appointment", id: a.id, title: a.title, sub: "Appointment", at: a.startsAt.toISOString(), done: false, href: "/health/me" });

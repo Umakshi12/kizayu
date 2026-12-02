@@ -9,7 +9,7 @@ import { registerForPush, routeFor, unregisterPush } from "../push";
 import { get, put } from "../api";
 import { parseClock, syncReminders, type Reminder } from "../reminders";
 import { handleQuickReply, hideQuickAdd, restoreQuickAdd } from "../expenseQuick";
-import type { Habit, HealthOverview, Task, TimetableSlot } from "../types";
+import type { Habit, HealthOverview, OkState, Task, TimetableSlot } from "../types";
 
 /** Wires push + realtime for the signed-in user: registers the device, handles taps, refreshes data live. */
 export function NotificationsBridge() {
@@ -65,6 +65,7 @@ export function RemindersBridge() {
   const tasks = useQuery({ queryKey: ["tasks"], enabled: !!user, queryFn: () => get<{ items: Task[]; remaining: number }>("/tasks") });
   const habits = useQuery({ queryKey: ["habits"], enabled: !!user, queryFn: () => get<Habit[]>("/habits") });
   const slots = useQuery({ queryKey: ["timetable"], enabled: !!user, queryFn: () => get<TimetableSlot[]>("/study/timetable") });
+  const ok = useQuery({ queryKey: ["ok"], enabled: !!user, queryFn: () => get<OkState>("/ok") });
 
   const list: Reminder[] = [];
   for (const m of health.data?.medications ?? []) {
@@ -84,6 +85,8 @@ export function RemindersBridge() {
     const start = Math.max(0, s.startMin - 10);
     list.push({ id: `slot-${s.id}`, title: s.title, body: "Study time starts in 10 minutes", hour: Math.floor(start / 60), minute: start % 60, ...(s.date ? { date: s.date } : { weekday: s.weekday ?? 0 }) });
   }
+  const okAt = parseClock(ok.data?.time);
+  if (okAt) list.push({ id: "ok-daily", title: "Time for your check-in", body: "Tap I'm OK so your family knows you're fine", ...okAt });
   const signature = JSON.stringify(list.map(r => [r.id, r.title, r.hour, r.minute, r.weekday, r.date]));
 
   useEffect(() => {

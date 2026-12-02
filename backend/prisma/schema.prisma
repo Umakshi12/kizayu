@@ -67,6 +67,10 @@ model User {
   reminderCalls ReminderCall[]
   expenses      Expense[]
   expenseLimits ExpenseLimit[]
+  recurringExpenses RecurringExpense[]
+  okTime        String?  // "HH:MM": daily I'm OK check-in time; null = off
+  okLastDate    String?  // last local day they tapped I'm OK
+  okAlertedDate String?  // last local day the family was alerted about a missed check-in
   meetingAlerts Boolean  @default(true)  // push 30 minutes before a Google Calendar meeting
   reminderCallsOn Boolean @default(false) // phone call 5 minutes before (opt-in)
   callPhone     String?              // number for reminder calls, E.164
@@ -97,6 +101,8 @@ model Circle {
   inviteCode String   @unique @default(cuid())
   createdAt  DateTime @default(now())
   members    CircleMember[]
+  splits     SplitExpense[]
+  settlements SplitSettlement[]
   posts      Post[]
   pulse      PulseEvent[]
   messages   Message[]
@@ -843,4 +849,53 @@ model ExpenseLimit {
   alerted100  String? // "YYYY-MM" of the last over-limit warning
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([userId, category])
+}
+
+model RecurringExpense {
+  id          String   @id @default(cuid())
+  userId      String
+  amountMinor Int
+  category    String
+  note        String   @default("")
+  frequency   String   // weekly | monthly | yearly
+  nextDate    String   // "YYYY-MM-DD", the next day it is added
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([nextDate])
+}
+
+// ---------------------------------------------------------------- family expense split (shared within a circle)
+model SplitExpense {
+  id          String       @id @default(cuid())
+  circleId    String
+  paidById    String
+  createdById String
+  title       String
+  amountMinor Int
+  date        String
+  createdAt   DateTime     @default(now())
+  circle      Circle       @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  shares      SplitShare[]
+  @@index([circleId])
+}
+
+model SplitShare {
+  id         String       @id @default(cuid())
+  splitId    String
+  userId     String
+  shareMinor Int
+  split      SplitExpense @relation(fields: [splitId], references: [id], onDelete: Cascade)
+  @@unique([splitId, userId])
+}
+
+model SplitSettlement {
+  id          String   @id @default(cuid())
+  circleId    String
+  fromId      String   // who paid back
+  toId        String   // who received
+  amountMinor Int
+  createdAt   DateTime @default(now())
+  circle      Circle   @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  @@index([circleId])
 }

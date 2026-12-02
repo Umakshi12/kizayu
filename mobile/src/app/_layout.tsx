@@ -71,6 +71,8 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="meetings" />
           <Stack.Screen name="search" options={{ animation: "fade" }} />
           <Stack.Screen name="expenses" />
+          <Stack.Screen name="ok" />
+          <Stack.Screen name="split" />
           <Stack.Screen name="expense-add" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="brain" />
           <Stack.Screen name="brain-play" options={{ gestureEnabled: false }} />

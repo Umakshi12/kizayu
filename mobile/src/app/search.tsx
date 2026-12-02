@@ -22,6 +22,8 @@ const PLACES: { label: string; href: string; icon: IconName; words: string }[] =
   { label: "Family doctor", href: "/doctor", icon: "medical", words: "doctor consult chat" },
   { label: "Expenses", href: "/expenses", icon: "wallet", words: "expense expenses money spend spending budget limit kharcha" },
   { label: "Add an expense", href: "/expense-add", icon: "add-circle", words: "add expense spend paid bought money" },
+  { label: "Split bills", href: "/split", icon: "people-circle", words: "split share bill owe owes paid back settle hisab" },
+  { label: "Daily I'm OK check-in", href: "/ok", icon: "hand-left", words: "ok check in elder grandparent safe daily" },
   { label: "My day", href: "/my-day", icon: "checkbox", words: "tasks habits today plan water" },
   { label: "Meetings and reminder calls", href: "/meetings", icon: "videocam", words: "google calendar meeting call reminder gmail" },
   { label: "Family calendar", href: "/calendar", icon: "calendar", words: "birthday anniversary event plan" },

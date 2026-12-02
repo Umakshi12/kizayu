@@ -13,6 +13,7 @@ type Today = { date: string; items: TodayItem[]; more: number; counts: { tasksOp
 
 const KIND: Record<string, { icon: IconName; color: string; bg: string }> = {
   checkin: { icon: "shield-checkmark", color: colors.danger, bg: colors.dangerSoft },
+  ok: { icon: "hand-left", color: colors.success, bg: colors.successSoft },
   meeting: { icon: "videocam", color: colors.success, bg: colors.successSoft },
   appointment: { icon: "medical", color: colors.primary, bg: colors.primarySoft },
   medicine: { icon: "medkit", color: "#E0559A", bg: "#FDE7F1" },

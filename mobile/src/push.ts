@@ -73,6 +73,9 @@ export function routeFor(data: Record<string, unknown> | undefined): string | nu
     case "/buddy": return "/buddy";
     case "/meetings": return "/meetings";
     case "/expenses": return "/expenses";
+    case "/ok": return "/ok";
+    case "/split": return "/split";
+    case "/care": return "/care";
     case "/expense-add": return "/expense-add";
     case "/safety": return "/safety";
     case "/health": return "/health/me";

@@ -1,4 +1,7 @@
-import { Router } from "express";
+import express, { Router } from "express";
+import jwt from "jsonwebtoken";
+import { JWT_SECRET, PUBLIC_URL } from "../config";
+import { looksLikeImage } from "../services/storage";
 import { z } from "zod";
 import { prisma } from "../db";
 import { HttpError, parse, wrap } from "../util";
@@ -189,4 +192,153 @@ expensesRouter.put("/expenses/limits", wrap(async (req, res) => {
     await prisma.expenseLimit.upsert({ where: { userId_category: { userId: req.userId, category: b.category } }, update: { amountMinor: minor, alerted80: null, alerted100: null }, create: { userId: req.userId, category: b.category, amountMinor: minor } });
   }
   res.json((await prisma.expenseLimit.findMany({ where: { userId: req.userId } })).map(l => ({ category: l.category, limit: l.amountMinor / 100 })));
+}));
+
+// ------------------------------------------------------------------ repeating costs (rent, subscriptions)
+/** The next date after `from` for a repeating cost. Monthly on the 31st lands on the last day of shorter months. */
+export function nextRun(frequency: "weekly" | "monthly" | "yearly", from: string, anchorDay: number) {
+  if (frequency === "weekly") return addDays(from, 7);
+  const d = new Date(`${from}T00:00:00Z`);
+  const y = d.getUTCFullYear() + (frequency === "yearly" ? 1 : 0), m = d.getUTCMonth() + (frequency === "monthly" ? 1 : 0);
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(anchorDay, last))).toISOString().slice(0, 10);
+}
+
+const recView = (r: { id: string; amountMinor: number; category: string; note: string; frequency: string; nextDate: string; active: boolean }) =>
+  ({ id: r.id, amount: r.amountMinor / 100, category: r.category, label: LABEL[r.category as Category] ?? "Other", note: r.note, frequency: r.frequency, nextDate: r.nextDate, active: r.active });
+
+expensesRouter.get("/expenses/recurring", wrap(async (req, res) => {
+  res.json((await prisma.recurringExpense.findMany({ where: { userId: req.userId }, orderBy: { nextDate: "asc" } })).map(recView));
+}));
+
+expensesRouter.post("/expenses/recurring", wrap(async (req, res) => {
+  const b = parse(z.object({ amount, category: z.enum(CATEGORIES), note: z.string().trim().max(80).default(""), frequency: z.enum(["weekly", "monthly", "yearly"]), startDate: date.optional() }), req.body);
+  if ((await prisma.recurringExpense.count({ where: { userId: req.userId } })) >= 50) throw new HttpError(400, "You can have up to 50 repeating costs");
+  const start = b.startDate ?? req.today;
+  if (start < addDays(req.today, -31) || start > addDays(req.today, 366)) throw new HttpError(400, "Pick a start date within a year");
+  const r = await prisma.recurringExpense.create({ data: { userId: req.userId, amountMinor: b.amount, category: b.category, note: b.note, frequency: b.frequency, nextDate: start } });
+  await runRecurringExpenses(new Date(), req.userId); // a start date of today (or earlier) is added straight away
+  res.status(201).json(recView(await prisma.recurringExpense.findUniqueOrThrow({ where: { id: r.id } })));
+}));
+
+expensesRouter.patch("/expenses/recurring/:id", wrap(async (req, res) => {
+  const b = parse(z.object({ amount: amount.optional(), note: z.string().trim().max(80).optional(), active: z.boolean().optional() }), req.body);
+  const own = await prisma.recurringExpense.findFirst({ where: { id: req.params.id, userId: req.userId } });
+  if (!own) throw new HttpError(404, "Repeating cost not found");
+  res.json(recView(await prisma.recurringExpense.update({ where: { id: own.id }, data: { amountMinor: b.amount, note: b.note, active: b.active } })));
+}));
+
+expensesRouter.delete("/expenses/recurring/:id", wrap(async (req, res) => {
+  const r = await prisma.recurringExpense.deleteMany({ where: { id: req.params.id, userId: req.userId } });
+  if (!r.count) throw new HttpError(404, "Repeating cost not found");
+  res.status(204).end();
+}));
+
+/** Scheduler: adds every repeating cost that has come due (in the user's own day), and moves it to the next date. */
+export async function runRecurringExpenses(now = new Date(), onlyUserId?: string) {
+  const due = await prisma.recurringExpense.findMany({ where: { active: true, ...(onlyUserId ? { userId: onlyUserId } : {}) }, include: { user: { select: { tzOffsetMin: true } } } });
+  let added = 0;
+  for (const r of due) {
+    const today = new Date(now.getTime() - r.user.tzOffsetMin * 60_000).toISOString().slice(0, 10);
+    const anchor = Number(r.nextDate.slice(8));
+    let next = r.nextDate, guard = 0;
+    while (next <= today && guard++ < 24) {
+      const after = nextRun(r.frequency as "weekly" | "monthly" | "yearly", next, anchor);
+      const c = await prisma.recurringExpense.updateMany({ where: { id: r.id, nextDate: next }, data: { nextDate: after } });
+      if (!c.count) break; // another run got there first
+      await create(r.userId, today, { amountMinor: r.amountMinor, category: r.category as Category, note: r.note, date: next, source: "recurring" }).catch(() => undefined);
+      next = after; added++;
+    }
+  }
+  return added;
+}
+
+// ------------------------------------------------------------------ export (CSV for spreadsheets, PDF to share)
+expensesRouter.post("/expenses/export-link", wrap(async (req, res) => {
+  const b = parse(z.object({ format: z.enum(["csv", "pdf"]), from: date, to: date }), req.body);
+  if (b.from > b.to) throw new HttpError(400, "The start date is after the end date");
+  // A short-lived link the phone opens in its browser, which then downloads the file.
+  const token = jwt.sign({ sub: req.userId, p: "export", f: b.format, a: b.from, b: b.to }, JWT_SECRET, { expiresIn: "10m" });
+  const base = PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? `${req.protocol}://${req.get("host")}`;
+  res.json({ url: `${base}/x/expenses?token=${encodeURIComponent(token)}` });
+}));
+
+/** Protects spreadsheet users: cells starting with = + - @ could run as formulas, so they get a leading quote. */
+const csvCell = (v: string) => {
+  const safe = /^[=+\-@]/.test(v) ? `'${v}` : v;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+export const expensesPublicRouter = Router();
+expensesPublicRouter.get("/x/expenses", async (req, res) => {
+  let p: { sub: string; p: string; f: "csv" | "pdf"; a: string; b: string };
+  try { p = jwt.verify(String(req.query.token ?? ""), JWT_SECRET) as typeof p; if (p.p !== "export") throw new Error("purpose"); }
+  catch { return void res.status(403).type("text").send("This download link has expired. Make a new one in the app."); }
+  const rows = await prisma.expense.findMany({ where: { userId: p.sub, date: { gte: p.a, lte: p.b } }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] });
+  const name = `kizayu-expenses-${p.a}-to-${p.b}`;
+  if (p.f === "csv") {
+    const lines = ["Date,Category,Name,Amount (INR)", ...rows.map(e => [e.date, LABEL[e.category as Category] ?? e.category, csvCell(e.note), (e.amountMinor / 100).toFixed(2)].join(","))];
+    res.setHeader("content-disposition", `attachment; filename="${name}.csv"`);
+    return void res.type("text/csv").send("﻿" + lines.join("\r\n")); // the BOM makes Excel read it as UTF-8
+  }
+  const { default: PDFDocument } = await import("pdfkit");
+  const doc = new PDFDocument({ size: "A4", margin: 48 });
+  res.setHeader("content-type", "application/pdf");
+  res.setHeader("content-disposition", `inline; filename="${name}.pdf"`);
+  doc.pipe(res);
+  const total = rows.reduce((s, e) => s + e.amountMinor, 0);
+  const inr = (m: number) => `Rs ${(m / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; // the built-in PDF font has no rupee sign
+  doc.fontSize(20).text("Kizayu expenses").moveDown(0.2).fontSize(11).fillColor("#555555").text(`${p.a} to ${p.b}  -  ${rows.length} entries  -  Total ${inr(total)}`).moveDown();
+  const byCat = new Map<string, number>();
+  for (const e of rows) byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amountMinor);
+  doc.fillColor("#000000").fontSize(13).text("By category").moveDown(0.3).fontSize(11);
+  for (const [c, v] of [...byCat].sort((x, y) => y[1] - x[1])) doc.text(`${LABEL[c as Category] ?? c}: ${inr(v)} (${total ? Math.round((v / total) * 100) : 0}%)`);
+  doc.moveDown().fontSize(13).text("All entries").moveDown(0.3).fontSize(10);
+  for (const e of rows) doc.text(`${e.date}    ${LABEL[e.category as Category] ?? e.category}    ${inr(e.amountMinor)}    ${e.note}`);
+  doc.end();
+});
+
+// ------------------------------------------------------------------ bill scan
+/** Reads the total, the shop name and a likely category from the text of a bill. */
+export function parseReceipt(text: string): { amount: number | null; merchant: string | null; category: Category } {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const nums = (l: string) => [...l.matchAll(/(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d{1,2}))?/g)]
+    .filter(m => m[2] || m[1].includes(",") || m[1].length <= 6) // skip phone numbers, bill numbers and the like
+    .map(m => Number(m[1].replace(/,/g, "")) + (m[2] ? Number(m[2].padEnd(2, "0")) / 100 : 0));
+  const totalLine = [...lines].reverse().find(l => /(grand\s*total|net\s*(amount|payable|total)|total|amount\s*(due|payable)|bill\s*amount|to\s*pay)/i.test(l) && !/(sub\s*-?\s*total|tax|gst|discount|qty|items?)/i.test(l) && nums(l).length > 0);
+  let amount: number | null = totalLine ? nums(totalLine).at(-1)! : null;
+  if (amount === null) {
+    const all = lines.flatMap(l => (/\d+\.\d{2}/.test(l) ? nums(l) : []));
+    amount = all.length ? Math.max(...all) : null;
+  }
+  if (amount !== null && (amount <= 0 || amount > 1_000_000)) amount = null;
+  const merchant = lines.find(l => /[a-z]{3,}/i.test(l) && !/(tax\s*invoice|invoice|receipt|gstin|bill\s*no|date|phone|tel|cash\s*memo)/i.test(l))?.slice(0, 60) ?? null;
+  const category = KEYWORDS.find(([, re]) => re.test(text))?.[0] ?? "other";
+  return { amount, merchant, category };
+}
+
+type Ocr = (image: Buffer) => Promise<string>;
+let ocr: Ocr = async (image: Buffer) => {
+  const { createWorker } = await import("tesseract.js");
+  const worker = await createWorker("eng");
+  try { return (await worker.recognize(image)).data.text; } finally { await worker.terminate(); }
+};
+export const setOcrForTests = (fn: Ocr) => { ocr = fn; };
+let scanning = 0;
+
+expensesRouter.post("/expenses/scan", express.json({ limit: "8mb" }), wrap(async (req, res) => {
+  const b = parse(z.object({ data: z.string().min(100) }), req.body);
+  const buf = Buffer.from(b.data.replace(/^data:[^;]+;base64,/, ""), "base64");
+  if (buf.length > 6 * 1024 * 1024) throw new HttpError(413, "That photo is too large");
+  if (!looksLikeImage(buf)) throw new HttpError(400, "That isn't a photo");
+  if (scanning >= 2) throw new HttpError(429, "Busy reading other bills. Try again in a few seconds.");
+  scanning++;
+  try {
+    const text = await Promise.race([ocr(buf), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 45_000))]);
+    const r = parseReceipt(text);
+    res.json({ ...r, found: r.amount !== null }); // the photo itself is not stored
+  } catch (e) {
+    console.warn("[scan] failed:", (e as Error).message);
+    throw new HttpError(502, "Couldn't read that bill. Type the amount instead.");
+  } finally { scanning--; }
 }));

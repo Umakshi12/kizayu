@@ -36,7 +36,9 @@ import { studyRouter } from "./routes/study";
 import { buddyRouter } from "./routes/buddy";
 import { meetingsPublicRouter, meetingsRouter } from "./routes/meetings";
 import { homeRouter } from "./routes/home";
-import { expensesRouter } from "./routes/expenses";
+import { expensesPublicRouter, expensesRouter } from "./routes/expenses";
+import { okRouter } from "./routes/okcheck";
+import { splitRouter } from "./routes/split";
 import { UPLOAD_DIR } from "./services/storage";
 
 export function createApp() {
@@ -64,12 +66,13 @@ export function createApp() {
   app.use("/delete-account", authLimit); // the public deletion page checks passwords, so it gets the sign-in rate limit
   app.use(legalRouter); // public /privacy and /terms pages for the store listings
   app.use(sosPublicRouter); // public private-link page for SOS contacts: /s/<token>
+  app.use(expensesPublicRouter); // public: signed, short-lived expense export downloads
   app.use(meetingsPublicRouter); // public: Google sign-in return page and signed Twilio call updates
   app.use(authRouter); // public: signup, login, OTP, Google, password reset (/me is protected inside)
 
   app.use(requireAuth);
   app.use(circlesRouter, socialRouter, dayRouter, healthRouter, doctorsRouter, gamesRouter, chatRouter, safetyRouter,
-    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter, meetingsRouter, homeRouter, expensesRouter);
+    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter, meetingsRouter, homeRouter, expensesRouter, okRouter, splitRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
   app.use(errorHandler);

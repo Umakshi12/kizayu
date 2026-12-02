@@ -176,3 +176,15 @@ export interface ExpenseSummary {
   limits: { category: string; label: string; limit: number; spent: number; percent: number; over: boolean }[];
   recent: Expense[];
 }
+
+// ---- daily check-in, repeating costs, split
+export interface OkState { time: string | null; doneToday: boolean; lastDate: string | null }
+export interface OkFamilyRow { user: PublicUser; time: string; doneToday: boolean; late: boolean }
+export interface RecurringExpense { id: string; amount: number; category: ExpenseCategory; label: string; note: string; frequency: "weekly" | "monthly" | "yearly"; nextDate: string; active: boolean }
+export interface SplitBoard {
+  members: PublicUser[]; myNet: number;
+  balances: { user: PublicUser; net: number }[];
+  suggestions: { from: PublicUser; to: PublicUser; amount: number }[];
+  bills: { id: string; title: string; amount: number; date: string; paidBy: PublicUser; createdById: string; myShare: number; people: number }[];
+  settlements: { id: string; from: PublicUser; to: PublicUser; amount: number; createdAt: string }[];
+}

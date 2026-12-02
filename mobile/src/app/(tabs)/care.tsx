@@ -7,6 +7,7 @@ import { get, mediaUrl, patch } from "../../api";
 import { useAuth } from "../../auth";
 import { haptic } from "../../haptics";
 import { SosBanner } from "../../components/SosBanner";
+import { OkFamilyCard } from "../../components/OkFamilyCard";
 import { Text } from "../../components/Text";
 import { Avatar, Card, Empty, ErrorView, GradientCard, Header, IconName, IconTile, Loading, Pill, Screen, SectionHeader, timeAgo } from "../../components/ui";
 import { colors, gradients, radius, statusColor } from "../../theme";
@@ -27,6 +28,7 @@ const SECTIONS: { title: string; tools: Tool[] }[] = [
     { label: "Safety", caption: "Location & SOS", icon: "shield-checkmark", href: "/safety", grad: gradients.ocean },
     { label: "Safe walk", caption: "Timer that alerts family", icon: "timer", href: "/checkin", grad: gradients.sunrise },
     { label: "Emergency card", caption: "Blood group & contacts", icon: "id-card", href: "/emergency", grad: gradients.danger },
+    { label: "Daily I'm OK", caption: "Family is told if missed", icon: "hand-left", href: "/ok", grad: gradients.success },
   ] },
   { title: "Together", tools: [
     { label: "Calendar", caption: "Birthdays & plans", icon: "calendar", href: "/calendar", grad: gradients.ocean },
@@ -38,6 +40,7 @@ const SECTIONS: { title: string; tools: Tool[] }[] = [
   { title: "Money", tools: [
     { label: "Expenses", caption: "Spending & limits", icon: "wallet", href: "/expenses", grad: gradients.sunrise },
     { label: "Add expense", caption: "Quick add", icon: "add-circle", href: "/expense-add", grad: gradients.success },
+    { label: "Split bills", caption: "Who owes whom", icon: "people-circle", href: "/split", grad: gradients.ocean },
   ] },
   { title: "Move and play", tools: [
     { label: "Fitness", caption: "Walks, runs & challenges", icon: "walk", href: "/fitness", grad: gradients.sunrise },
@@ -108,6 +111,8 @@ export default function Care() {
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.danger} />
           </Pressable>
+
+          {circleId && <OkFamilyCard circleId={circleId} />}
 
           <SectionHeader title="Members" action={others.length ? undefined : "Invite"} onAction={() => router.push("/circles")} />
           <Card style={{ paddingVertical: 14 }}>

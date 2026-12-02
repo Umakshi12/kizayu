@@ -24,10 +24,12 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^10.5.0",
-    "socket.io": "^4.8.4",
-    "zod": "^3.23.8",
+    "pdfkit": "^0.15.2",
     "prisma": "^6.0.0",
-    "tsx": "^4.19.0"
+    "socket.io": "^4.8.4",
+    "tesseract.js": "^5.1.1",
+    "tsx": "^4.19.0",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -36,6 +38,7 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7",
     "embedded-postgres": "^17.11.0-beta.19",
     "socket.io-client": "^4.8.4",
     "typescript": "^5.6.0"

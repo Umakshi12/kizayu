@@ -1388,6 +1388,97 @@ async function main() {
   await prisma.expense.deleteMany({ where: { userId: kidId } });
   await prisma.expenseLimit.deleteMany({ where: { userId: kidId } });
 
+
+  // ---- Daily I'm OK check-in ----
+  section = "ok-checkin";
+  await call("PUT", "/prefs/timezone", kid, { offsetMin: 0 });
+  check("check-in is off by default", (await call("GET", "/ok", kid)).data.time === null);
+  check("a bad time is refused", (await call("PUT", "/ok/settings", kid, { time: "25:00" })).status === 400);
+  check("set a daily check-in time", (await call("PUT", "/ok/settings", kid, { time: "09:00" })).data.time === "09:00");
+  const okHome = (await call("GET", "/home/today", kid)).data.items.find((i: any) => i.kind === "ok");
+  check("Today asks for the check-in", !!okHome && okHome.title.startsWith("Tap I"), okHome);
+  const okFam = await call("GET", `/ok/family?circleId=${hub.id}`, dad.token);
+  check("the family can see who checks in and who hasn't", okFam.data.some((m: any) => m.user.id === kidId && m.doneToday === false), okFam.data);
+  check("outsiders can't see family check-ins", (await call("GET", `/ok/family?circleId=${hub.id}`, outsider)).status === 403);
+  const okMod = await import("./routes/okcheck");
+  await prisma.user.update({ where: { id: kidId }, data: { okLastDate: null, okAlertedDate: null } });
+  const at = (h: number, m = 0) => { const d = new Date(); d.setUTCHours(h, m, 0, 0); return d; };
+  const careN = async () => (await hubNotes(dad.user.id, "care")).length;
+  const c0 = await careN();
+  check("no alert while there's still time", (await okMod.runOkCheckins(at(9, 30))) === 0);
+  check("the family is alerted an hour after the missed check-in, once", (await okMod.runOkCheckins(at(10, 5))) >= 1 && (await okMod.runOkCheckins(at(10, 20))) === 0 && (await careN()) === c0 + 1);
+  check("the alert names who missed it", (await hubNotes(dad.user.id, "care"))[0].title.includes("hasn't checked in"));
+  check("tapping I'm OK records it", (await call("POST", "/ok", kid)).data.doneToday === true && (await call("GET", "/ok", kid)).data.doneToday === true);
+  check("after a late check-in the family hears they're fine", (await hubNotes(dad.user.id, "care"))[0].title.endsWith("is OK"));
+  check("done check-ins leave Today", !(await call("GET", "/home/today", kid)).data.items.some((i: any) => i.kind === "ok"));
+  await call("PUT", "/ok/settings", kid, { time: null });
+
+  // ---- Repeating costs, export and bill scan ----
+  section = "expenses-more";
+  const exM = await import("./routes/expenses");
+  check("monthly on the 31st lands on the last day of short months", exM.nextRun("monthly", "2027-01-31", 31) === "2027-02-28" && exM.nextRun("monthly", "2027-02-28", 31) === "2027-03-31");
+  check("weekly and yearly repeats", exM.nextRun("weekly", "2027-01-01", 1) === "2027-01-08" && exM.nextRun("yearly", "2028-02-29", 29) === "2029-02-28");
+  const rToday = new Date().toISOString().slice(0, 10);
+  const rec = await call("POST", "/expenses/recurring", kid, { amount: 199, category: "entertainment", note: "Netflix", frequency: "monthly" });
+  check("a repeating cost starting today is added straight away and moves to next month", rec.status === 201 && rec.data.nextDate > rToday && (await prisma.expense.count({ where: { userId: kidId, note: "Netflix", source: "recurring" } })) === 1, rec.data);
+  const old = new Date(Date.now() - 14 * 86400e3).toISOString().slice(0, 10);
+  const recW = await call("POST", "/expenses/recurring", kid, { amount: 50, category: "transport", note: "Metro card", frequency: "weekly", startDate: old });
+  check("missed weeks are caught up", (await prisma.expense.count({ where: { userId: kidId, note: "Metro card" } })) === 3 && recW.data.nextDate > rToday, recW.data);
+  check("the scheduler doesn't add them twice", (await exM.runRecurringExpenses(new Date())) === 0);
+  check("repeating costs are listed", (await call("GET", "/expenses/recurring", kid)).data.length === 2);
+  check("a repeating cost can be paused", (await call("PATCH", `/expenses/recurring/${rec.data.id}`, kid, { active: false })).data.active === false);
+  check("other people can't touch my repeating costs", (await call("DELETE", `/expenses/recurring/${rec.data.id}`, outsider)).status === 404 && (await call("GET", "/expenses/recurring", outsider)).data.length === 0);
+
+  await call("POST", "/expenses", kid, { amount: 75.5, category: "food", note: "=HYPERLINK(\"x\") chai, samosa" });
+  const link = await call("POST", "/expenses/export-link", kid, { format: "csv", from: old, to: rToday });
+  const csvRes = await fetch(link.data.url.replace(/^https?:\/\/[^/]+/, base));
+  const csv = await csvRes.text();
+  check("export as a spreadsheet file", csvRes.status === 200 && csvRes.headers.get("content-type")!.includes("text/csv") && csv.includes("Date,Category,Name,Amount (INR)") && csv.includes("Netflix") && csv.includes("75.50"), csv.slice(0, 200));
+  check("spreadsheet formulas in names are made harmless", csv.includes("\"'=HYPERLINK(\"\"x\"\") chai, samosa\""), csv);
+  const pdfLink = await call("POST", "/expenses/export-link", kid, { format: "pdf", from: old, to: rToday });
+  const pdfRes = await fetch(pdfLink.data.url.replace(/^https?:\/\/[^/]+/, base));
+  const pdfBuf = Buffer.from(await pdfRes.arrayBuffer());
+  check("export as a PDF", pdfRes.status === 200 && pdfBuf.subarray(0, 4).toString() === "%PDF" && pdfBuf.length > 800, pdfRes.status);
+  check("a forged download link is refused", (await fetch(`${base}/x/expenses?token=nope`)).status === 403);
+  check("an export only ever has my own expenses", !(await (await fetch((await call("POST", "/expenses/export-link", outsider, { format: "csv", from: old, to: rToday })).data.url.replace(/^https?:\/\/[^/]+/, base))).text()).includes("Netflix"));
+
+  const rc = exM.parseReceipt("FRESH MART SUPERMARKET\nGSTIN 07ABCDE1234F1Z5\nBill No 88123  Phone 9876543210\nMilk 2 x 30.00  60.00\nVegetables 145.50\nSub Total 205.50\nGST 5%  10.28\nGrand Total 215.78\nThank you");
+  check("a bill's grand total, shop and category are read", rc.amount === 215.78 && rc.merchant === "FRESH MART SUPERMARKET" && rc.category === "groceries", rc);
+  check("without a total line the biggest amount is used", exM.parseReceipt("Cafe Coffee Day\nLatte 180.00\nCookie 90.00").amount === 180);
+  exM.setOcrForTests(async () => "Shell Petrol Pump\nDiesel 12.5 L\nAmount Payable Rs 1,250.00");
+  const scanPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==".padEnd(120, "A");
+  const sc = await call("POST", "/expenses/scan", kid, { data: scanPng });
+  check("scanning a bill photo fills the amount, shop and category", sc.status === 200 && sc.data.amount === 1250 && sc.data.category === "fuel" && sc.data.found === true, sc.data);
+  check("a scan needs a real photo", (await call("POST", "/expenses/scan", kid, { data: "x".repeat(200) })).status === 400);
+  exM.setOcrForTests(async () => { throw new Error("ocr down"); });
+  check("if reading fails, the user is asked to type it", (await call("POST", "/expenses/scan", kid, { data: scanPng })).status === 502);
+  await prisma.expense.deleteMany({ where: { userId: kidId } });
+  await prisma.recurringExpense.deleteMany({ where: { userId: kidId } });
+
+  // ---- Family expense split ----
+  section = "split";
+  const spMod = await import("./routes/split");
+  check("even shares add up to the exact total", spMod.evenShares(1000, 3).join() === "334,333,333");
+  check("debts are settled with the fewest payments", JSON.stringify(spMod.simplify(new Map([["a", 600], ["b", -400], ["c", -200]]))) === JSON.stringify([{ from: "b", to: "a", amountMinor: 400 }, { from: "c", to: "a", amountMinor: 200 }]));
+  const momId = kidId, dadId = dad.user.id, demoId = demo.user.id;
+  const sp1 = await call("POST", "/split", kid, { circleId: hub.id, title: "Dinner", amount: 1200, among: [momId, dadId, demoId] });
+  check("add a shared bill split three ways", sp1.status === 201);
+  check("the others are told their share", (await hubNotes(dadId, "money"))[0].body.includes("₹400"));
+  const sp2 = await call("POST", "/split", dad.token, { circleId: hub.id, title: "Cab", amount: 300, among: [momId, dadId] });
+  const bal = await call("GET", `/split?circleId=${hub.id}`, kid);
+  const netOf = (id: string) => bal.data.balances.find((b: any) => b.user.id === id).net;
+  check("balances: who is owed and who owes", netOf(momId) === 650 && netOf(dadId) === -250 && netOf(demoId) === -400 && bal.data.myNet === 650, bal.data.balances);
+  check("suggested payments settle everyone", bal.data.suggestions.length === 2 && bal.data.suggestions.every((s: any) => s.to.id === momId), bal.data.suggestions);
+  check("people outside the circle can't be in a split", (await call("POST", "/split", kid, { circleId: hub.id, title: "x", amount: 10, among: [su.data.user.id] })).status === 400);
+  check("outsiders can't see the split", (await call("GET", `/split?circleId=${hub.id}`, outsider)).status === 403);
+  check("record paying someone back", (await call("POST", "/split/settle", dad.token, { circleId: hub.id, toId: momId, amount: 250 })).status === 201);
+  const bal2 = await call("GET", `/split?circleId=${hub.id}`, kid);
+  check("paying back updates the balances", bal2.data.balances.find((b: any) => b.user.id === dadId).net === 0 && bal2.data.myNet === 400, bal2.data.balances);
+  check("you can't pay yourself", (await call("POST", "/split/settle", kid, { circleId: hub.id, toId: momId, amount: 5 })).status === 400);
+  check("only the person who added or paid can delete a bill", (await call("DELETE", `/split/${sp1.data.id}`, parent)).status === 403 && (await call("DELETE", `/split/${sp2.data.id}`, dad.token)).status === 204);
+  await prisma.splitExpense.deleteMany({ where: { circleId: hub.id } });
+  await prisma.splitSettlement.deleteMany({ where: { circleId: hub.id } });
+
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";
 

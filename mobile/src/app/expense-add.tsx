@@ -7,6 +7,7 @@ import { del, patch, post } from "../api";
 import { showAlert, showError } from "../alert";
 import { haptic } from "../haptics";
 import { EXPENSE_CATS, catMeta, inr, localDay } from "../expenseMeta";
+import { pickPhotoBase64 } from "../media";
 import { Text } from "../components/Text";
 import { Button, Screen } from "../components/ui";
 import { colors, radius } from "../theme";
@@ -43,6 +44,20 @@ export default function ExpenseAdd() {
     },
     onError: e => showError("Couldn't save", e),
   });
+  const scan = useMutation({
+    mutationFn: async (source: "camera" | "library") => {
+      const data = await pickPhotoBase64(source);
+      return data ? post<{ amount: number | null; merchant: string | null; category: ExpenseCategory; found: boolean }>("/expenses/scan", { data }) : null;
+    },
+    onSuccess: r => {
+      if (!r) return;
+      if (r.amount) { setAmount(String(r.amount)); haptic.success(); }
+      if (r.category && r.category !== "other") setCategory(r.category);
+      if (r.merchant && !note) setNote(r.merchant);
+      if (!r.found) showAlert("Couldn't find the total", "Check the photo is clear, or type the amount.");
+    },
+    onError: e => showError("Couldn't read the bill", e),
+  });
   const remove = useMutation({ mutationFn: () => del(`/expenses/${p.id}`), onSuccess: () => { done(); router.back(); }, onError: e => showError("Couldn't delete", e) });
 
   return (
@@ -64,6 +79,14 @@ export default function ExpenseAdd() {
                 accessibilityLabel="Amount" style={{ fontSize: 48, fontWeight: "800", color: colors.text, minWidth: 80, textAlign: "center", padding: 0 }} />
             </View>
             {saved && <Text style={{ color: colors.success, fontWeight: "700", marginTop: 6 }}>{saved}</Text>}
+            {!editing && (
+              <Pressable onPress={() => showAlert("Scan a bill", "Take a photo of the bill, or pick one you already have.", [{ text: "Cancel", style: "cancel" }, { text: "Choose photo", onPress: () => scan.mutate("library") }, { text: "Take photo", onPress: () => scan.mutate("camera") }])}
+                disabled={scan.isPending} accessibilityRole="button" accessibilityLabel="Scan a bill"
+                style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
+                <Ionicons name={scan.isPending ? "hourglass" : "scan"} size={17} color={colors.primary} />
+                <Text style={{ color: colors.primaryDark, fontWeight: "700" }}>{scan.isPending ? "Reading the bill..." : "Scan a bill"}</Text>
+              </Pressable>
+            )}
           </View>
 
           <Text style={{ fontWeight: "800", marginBottom: 10 }}>Category</Text>

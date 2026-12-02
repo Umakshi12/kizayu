@@ -9,6 +9,7 @@ import { haptic } from "../haptics";
 import { EXPENSE_CATS, catMeta, inr } from "../expenseMeta";
 import { isQuickAddOn, quickAddSupported, setQuickAdd } from "../expenseQuick";
 import { Backdrop } from "../components/Sheets";
+import { ExportRow, RecurringSection } from "../components/ExpenseExtras";
 import { Text } from "../components/Text";
 import { Button, Card, Empty, ErrorView, GradientCard, Header, IconButton, Loading, Pill, Screen, SectionHeader } from "../components/ui";
 import { colors, radius } from "../theme";
@@ -214,6 +215,9 @@ export default function Expenses() {
                   actionLabel="Add an expense" onAction={() => router.push("/expense-add")} />
               </Card>
             )}
+
+            <RecurringSection />
+            {s!.count > 0 && <ExportRow from={s!.from} to={s!.to} />}
 
             <SectionHeader title="Add faster" />
             <Card style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
