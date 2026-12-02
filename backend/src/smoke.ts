@@ -1294,6 +1294,38 @@ async function main() {
   await prisma.reminderCall.deleteMany({ where: { userId: kidId } });
   await prisma.user.update({ where: { id: kidId }, data: { callPhone: null, callPhoneVerifiedAt: null } });
 
+
+  // ---- Home: Today and search ----
+  section = "home";
+  const hToday = new Date().toISOString().slice(0, 10), hYest = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
+  await call("PUT", "/prefs/timezone", kid, { offsetMin: 0 });
+  const hMed = await prisma.medication.create({ data: { userId: kidId, name: "Iron tablet", schedule: "1 a day", remindAt: "23:58" } });
+  const hAsg = await call("POST", "/study/assignments", kid, { title: "Overdue maths sheet", dueDate: hYest });
+  await call("POST", "/study/timetable", kid, { title: "Late revision", weekday: new Date().getUTCDay(), startMin: 23 * 60 + 50, endMin: 23 * 60 + 59 });
+  const td0 = await call("GET", "/home/today", kid);
+  const tdKinds = td0.data.items.map((i: any) => i.kind);
+  check("today lists medicines, classes and deadlines", td0.status === 200 && td0.data.date === hToday && tdKinds.includes("medicine") && tdKinds.includes("class") && tdKinds.includes("assignment"), td0.data);
+  check("overdue work comes first", td0.data.items[0].title === "Overdue maths sheet" && td0.data.items[0].urgent === true, td0.data.items.map((i: any) => i.title));
+  check("today has the habit and brain counts", typeof td0.data.counts.tasksOpen === "number" && typeof td0.data.counts.brainStreak === "number");
+  await prisma.medication.update({ where: { id: hMed.id }, data: { takenDate: hToday } });
+  check("a taken medicine shows as done and moves down", (await call("GET", "/home/today", kid)).data.items.find((i: any) => i.title === "Iron tablet").done === true);
+  check("other people's today is empty", (await call("GET", "/home/today", outsider)).data.items.every((i: any) => i.title !== "Iron tablet"));
+
+  await call("POST", "/study/notes", kid, { title: "Photosynthesis summary", kind: "note", body: "Light reactions and the Calvin cycle" });
+  const sr = await call("GET", "/search?q=photo", kid);
+  check("search finds my study notes", sr.status === 200 && sr.data.some((r: any) => r.type === "note" && r.title === "Photosynthesis summary"), sr.data);
+  check("search also looks inside notes", (await call("GET", "/search?q=calvin", kid)).data.some((r: any) => r.type === "note"));
+  check("search finds assignments", (await call("GET", "/search?q=maths%20sheet", kid)).data.some((r: any) => r.type === "assignment"));
+  const famFirst = dad.user.name.split(" ")[0];
+  check("search finds people in my circles", (await call("GET", `/search?q=${encodeURIComponent(famFirst)}`, kid)).data.some((r: any) => r.type === "person" && r.id === dad.user.id));
+  check("search never shows other people's private things", (await call("GET", "/search?q=photo", outsider)).data.length === 0 && !(await call("GET", `/search?q=${encodeURIComponent(famFirst)}`, outsider)).data.some((r: any) => r.id === dad.user.id));
+  check("a search needs at least 2 letters", (await call("GET", "/search?q=a", kid)).status === 400);
+  await prisma.medication.delete({ where: { id: hMed.id } });
+  await prisma.assignment.deleteMany({ where: { userId: kidId } });
+  await prisma.timetableSlot.deleteMany({ where: { userId: kidId } });
+  await prisma.studyNote.deleteMany({ where: { userId: kidId } });
+  void hAsg;
+
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";
 

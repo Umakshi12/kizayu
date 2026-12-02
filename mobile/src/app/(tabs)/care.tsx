@@ -63,6 +63,7 @@ export default function Care() {
   };
 
   const allGood = pulse.data?.summary !== "needs_attention";
+  const alone = (circle?.members.length ?? 1) <= 1; // nobody to report on yet
   const others = (pulse.data?.members ?? []).filter(m => m.id !== user?.id);
 
   return (
@@ -83,11 +84,11 @@ export default function Care() {
           <GradientCard colors={allGood ? gradients.hero : gradients.danger}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
               <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name={allGood ? "heart" : "warning"} size={28} color="#fff" />
+                <Ionicons name={!allGood ? "warning" : alone ? "people" : "heart"} size={28} color="#fff" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: "#fff", fontWeight: "800", fontSize: 19 }}>{allGood ? "Everyone is doing great" : "Someone needs attention"}</Text>
-                <Text style={{ color: "rgba(255,255,255,0.85)", marginTop: 2 }}>{allGood ? "Here's what's happening today" : "An SOS alert was sent in the last 24 hours"}</Text>
+                <Text style={{ color: "#fff", fontWeight: "800", fontSize: 19 }}>{!allGood ? "Someone needs attention" : alone ? "Bring your family in" : "Everyone is doing great"}</Text>
+                <Text style={{ color: "rgba(255,255,255,0.85)", marginTop: 2 }}>{!allGood ? "An SOS alert was sent in the last 24 hours" : alone ? "Invite them to see how everyone is doing" : "Here's what's happening today"}</Text>
               </View>
             </View>
           </GradientCard>

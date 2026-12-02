@@ -35,6 +35,7 @@ import { brainRouter } from "./routes/brain";
 import { studyRouter } from "./routes/study";
 import { buddyRouter } from "./routes/buddy";
 import { meetingsPublicRouter, meetingsRouter } from "./routes/meetings";
+import { homeRouter } from "./routes/home";
 import { UPLOAD_DIR } from "./services/storage";
 
 export function createApp() {
@@ -67,7 +68,7 @@ export function createApp() {
 
   app.use(requireAuth);
   app.use(circlesRouter, socialRouter, dayRouter, healthRouter, doctorsRouter, gamesRouter, chatRouter, safetyRouter,
-    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter, meetingsRouter);
+    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter, meetingsRouter, homeRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
   app.use(errorHandler);
