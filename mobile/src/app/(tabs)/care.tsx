@@ -30,6 +30,7 @@ const SECTIONS: { title: string; tools: Tool[] }[] = [
   ] },
   { title: "Together", tools: [
     { label: "Calendar", caption: "Birthdays & plans", icon: "calendar", href: "/calendar", grad: gradients.ocean },
+    { label: "Meetings", caption: "Google Calendar & calls", icon: "videocam", href: "/meetings", grad: gradients.success },
     { label: "Family lists", caption: "Groceries & to-dos", icon: "cart", href: "/lists", grad: gradients.success },
     { label: "Chores & rewards", caption: "Points for helping", icon: "star", href: "/chores", grad: gradients.sunrise },
     { label: "Photo albums", caption: "Trips & memories", icon: "images", href: "/albums", grad: gradients.danger },

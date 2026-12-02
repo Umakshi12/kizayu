@@ -1171,6 +1171,129 @@ async function main() {
   check("the right email and password delete the account and its data", okDel.status === 200 && (await okDel.text()).includes("have been deleted") && !(await prisma.user.findUnique({ where: { id: delSu.data.user.id } })) && (await prisma.post.count({ where: { authorId: delSu.data.user.id } })) === 0);
   check("the deleted account can no longer sign in", (await call("POST", "/auth/login", undefined, { email: `${delUser}@x.test`, password: "webdelete123" })).status === 401);
 
+
+  // ---- Google Calendar meetings and reminder calls ----
+  section = "meetings";
+  const mt0 = await call("GET", "/meetings", kid);
+  check("meetings start empty and not connected", mt0.status === 200 && mt0.data.connected === false && mt0.data.googleAvailable === false && mt0.data.meetings.length === 0 && mt0.data.settings.meetingAlerts === true && mt0.data.settings.reminderCalls === false, mt0.data);
+  check("connecting needs Google set up on the server", (await call("POST", "/meetings/google/start", kid)).status === 501);
+
+  // A pretend Google (tokens, calendar, revoke) and a pretend Twilio, on one local server.
+  const httpM = await import("http");
+  const gNow = Date.now(), iso = (min: number) => new Date(gNow + min * 60_000).toISOString();
+  let gEvents: any[] = [
+    { id: "ev-review", summary: "Design review", start: { dateTime: iso(20) }, end: { dateTime: iso(50) }, hangoutLink: "https://meet.google.com/abc", attendees: [{ self: true, responseStatus: "accepted" }, { responseStatus: "accepted" }] },
+    { id: "ev-gym", summary: "Gym", start: { dateTime: iso(180) }, end: { dateTime: iso(240) } },
+    { id: "ev-declined", summary: "Declined sync", start: { dateTime: iso(90) }, attendees: [{ self: true, responseStatus: "declined" }] },
+    { id: "ev-maybe", summary: "Not answered yet", start: { dateTime: iso(120) }, attendees: [{ self: true, responseStatus: "needsAction" }] },
+    { id: "ev-cancelled", summary: "Cancelled thing", status: "cancelled", start: { dateTime: iso(60) } },
+    { id: "ev-allday", summary: "Holiday", start: { date: new Date(gNow + 2 * 86400e3).toISOString().slice(0, 10) } },
+  ];
+  const seenReq: { path: string; body: string; auth?: string }[] = [];
+  const mock = httpM.createServer((rq, rs) => {
+    let raw = ""; rq.on("data", c => (raw += c));
+    rq.on("end", () => {
+      seenReq.push({ path: rq.url ?? "", body: raw, auth: rq.headers.authorization });
+      const form = new URLSearchParams(raw);
+      const json = (code: number, o: unknown) => { rs.statusCode = code; rs.setHeader("content-type", "application/json"); rs.end(JSON.stringify(o)); };
+      if (rq.url === "/token") {
+        if (form.get("grant_type") === "authorization_code") {
+          if (form.get("code") !== "good") return json(400, { error: "invalid_grant" });
+          const idt = "x." + Buffer.from(JSON.stringify({ email: "student@gmail.com" })).toString("base64url") + ".y";
+          return json(200, { access_token: "at-1", refresh_token: "rt-secret-1", id_token: idt });
+        }
+        if (form.get("refresh_token") === "rt-secret-1") return json(200, { access_token: "at-2" });
+        return json(400, { error: "invalid_grant" });
+      }
+      if (rq.url === "/revoke") return json(200, {});
+      if (rq.url?.startsWith("/calendar/v3/calendars/primary/events")) {
+        if (rq.headers.authorization !== "Bearer at-2") return json(401, {});
+        return json(200, { items: gEvents });
+      }
+      if (rq.url?.includes("/Calls.json")) return json(201, { sid: "CA" + seenReq.length });
+      json(404, {});
+    });
+  });
+  await new Promise<void>(r => mock.listen(0, r));
+  const mockBase = `http://localhost:${(mock.address() as any).port}`;
+  Object.assign(process.env, { GOOGLE_OAUTH_CLIENT_ID: "cid", GOOGLE_OAUTH_CLIENT_SECRET: "csecret", GOOGLE_AUTH_URL: `${mockBase}/auth`, GOOGLE_TOKEN_URL: `${mockBase}/token`, GOOGLE_API_BASE: mockBase });
+
+  const start = await call("POST", "/meetings/google/start", kid);
+  const consent = new URL(start.data.url);
+  check("connect sends the user to Google asking only for read-only calendar access", start.status === 200 && consent.searchParams.get("client_id") === "cid" && consent.searchParams.get("scope")!.includes("calendar.events.readonly") && !consent.searchParams.get("scope")!.includes("gmail") && consent.searchParams.get("access_type") === "offline" && consent.searchParams.get("redirect_uri") === `${base}/google/callback`, start.data);
+  const state = consent.searchParams.get("state")!;
+  const gcb = (q: string) => fetch(`${base}/google/callback?${q}`, { redirect: "manual" });
+  check("a forged or expired state is refused", (await gcb(`code=good&state=nope`)).status === 400);
+  check("pressing Cancel on Google returns to the app without connecting", (await gcb(`state=${encodeURIComponent(state)}`)).headers.get("location") === "kizayu://meetings?connected=0");
+  const okCb = await gcb(`code=good&state=${encodeURIComponent(state)}`);
+  check("allowing access connects and returns to the app", okCb.status === 302 && okCb.headers.get("location") === "kizayu://meetings?connected=1", okCb.status);
+  const linkRow = await prisma.calendarLink.findUnique({ where: { userId: kidId } });
+  check("the Google token is stored encrypted, never in plain text", !!linkRow && !linkRow.refreshToken.includes("rt-secret-1") && linkRow.email === "student@gmail.com");
+  const mt1 = await call("GET", "/meetings", kid);
+  const titles = mt1.data.meetings.map((m: any) => m.title);
+  check("accepted invites and own events are imported, declined and unanswered ones are not", mt1.data.connected && titles.includes("Design review") && titles.includes("Gym") && titles.includes("Holiday") && !titles.includes("Declined sync") && !titles.includes("Not answered yet") && !titles.includes("Cancelled thing"), titles);
+  check("the meeting link comes through", mt1.data.meetings.find((m: any) => m.title === "Design review").link === "https://meet.google.com/abc");
+  check("the token is never sent back to the app", !JSON.stringify(mt1.data).includes("rt-secret"));
+  check("other people can't see my meetings", (await call("GET", "/meetings", outsider)).data.meetings.length === 0);
+
+  const meetMod = await import("./routes/meetings");
+  const noteCount = async () => (await hubNotes(kidId, "meeting")).length;
+  const n0 = await noteCount();
+  check("a notification about 30 minutes before, only once", (await meetMod.runMeetingAlerts(new Date(gNow))) === 1 && (await meetMod.runMeetingAlerts(new Date(gNow))) === 0 && (await noteCount()) === n0 + 1);
+  check("the notification names the meeting", (await hubNotes(kidId, "meeting"))[0].title.startsWith("Design review in "));
+  check("all-day events and far-away meetings don't trigger alerts", (await prisma.meeting.findFirst({ where: { userId: kidId, title: "Holiday" } }))!.notifiedAt === null && (await prisma.meeting.findFirst({ where: { userId: kidId, title: "Gym" } }))!.notifiedAt === null);
+
+  gEvents = gEvents.map(e => (e.id === "ev-review" ? { ...e, start: { dateTime: iso(25) } } : e));
+  await prisma.calendarLink.update({ where: { userId: kidId }, data: { lastSyncAt: null } });
+  check("the background sync picks up changes", (await meetMod.runCalendarSync(new Date())) >= 1);
+  check("a moved meeting gets a fresh reminder", (await prisma.meeting.findFirst({ where: { userId: kidId, title: "Design review" } }))!.notifiedAt === null);
+
+  // Phone verification by call, then reminder calls.
+  check("reminder calls can't be switched on before the number is verified", (await call("PUT", "/meetings/settings", kid, { reminderCalls: true })).status === 400);
+  check("a number needs the country code", (await call("POST", "/meetings/phone", kid, { phone: "9876543210" })).status === 400);
+  const vph = await call("POST", "/meetings/phone", kid, { phone: "+919876500001" });
+  check("a verification call is placed (simulated without Twilio)", vph.status === 200 && /^\d{6}$/.test(vph.data.devCode), vph.data);
+  check("a wrong code is refused", (await call("POST", "/meetings/phone/verify", kid, { code: vph.data.devCode === "000000" ? "111111" : "000000" })).status === 400);
+  check("the right code verifies the number", (await call("POST", "/meetings/phone/verify", kid, { code: vph.data.devCode })).data.phoneVerified === true);
+  check("reminder calls can now be switched on", (await call("PUT", "/meetings/settings", kid, { reminderCalls: true })).data.reminderCalls === true);
+  check("the number is shown masked", (await call("GET", "/meetings", kid)).data.settings.phone === "+91 ••••• 001");
+
+  Object.assign(process.env, { TWILIO_ACCOUNT_SID: "AC1", TWILIO_AUTH_TOKEN: "tw-token", TWILIO_VOICE_FROM: "+15550001111", TWILIO_API_URL: mockBase });
+  const soonMeet = await prisma.meeting.create({ data: { userId: kidId, googleId: "ev-soon", title: "Call with mentor", startsAt: new Date(Date.now() + 4 * 60_000) } });
+  const before = seenReq.length;
+  check("a reminder call goes out about 5 minutes before, only once", (await meetMod.runReminderCalls(new Date())) === 1 && (await meetMod.runReminderCalls(new Date())) === 0);
+  const twReq = seenReq.slice(before).find(r => r.path.includes("/Calls.json"))!;
+  const twForm = new URLSearchParams(twReq.body);
+  check("the call goes to the verified number with the meeting in the script", twReq.path === "/2010-04-01/Accounts/AC1/Calls.json" && twForm.get("To") === "+919876500001" && twForm.get("From") === "+15550001111" && twForm.get("Twiml")!.includes("Call with mentor") && twForm.get("Twiml")!.includes("Kizayu reminder") && twReq.auth === "Basic " + Buffer.from("AC1:tw-token").toString("base64"), twForm.toString());
+  check("the call reports back to our status address", twForm.get("StatusCallback") === `http://localhost:4000/calls/status` || twForm.get("StatusCallback")!.endsWith("/calls/status"));
+  const callRow = await prisma.reminderCall.findFirst({ where: { meetingId: soonMeet.id } });
+  check("the call is logged", !!callRow && callRow.status === "initiated" && !!callRow.providerSid, callRow);
+
+  const cryptoM = await import("crypto");
+  const sign = (params: Record<string, string>) => cryptoM.createHmac("sha1", "tw-token").update(`${base}/calls/status` + Object.keys(params).sort().map(k => k + params[k]).join("")).digest("base64");
+  const postStatus = (params: Record<string, string>, sig?: string) => fetch(`${base}/calls/status`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", ...(sig ? { "x-twilio-signature": sig } : {}) }, body: new URLSearchParams(params).toString() });
+  const busy = { CallSid: callRow!.providerSid!, CallStatus: "busy" };
+  check("status updates without Twilio's signature are ignored", (await postStatus(busy)).status === 403 && (await postStatus(busy, "bad")).status === 403);
+  check("a rejected call is logged as declined", (await postStatus(busy, sign(busy))).status === 200 && (await prisma.reminderCall.findUnique({ where: { id: callRow!.id } }))!.outcome === "declined");
+  const shortCall = { CallSid: callRow!.providerSid!, CallStatus: "completed", CallDuration: "3" };
+  await postStatus(shortCall, sign(shortCall));
+  check("picking up and cutting the call is logged as hung up early", (await prisma.reminderCall.findUnique({ where: { id: callRow!.id } }))!.outcome === "hung_up_early");
+  const fullCall = { CallSid: callRow!.providerSid!, CallStatus: "completed", CallDuration: "21" };
+  await postStatus(fullCall, sign(fullCall));
+  const callList = (await call("GET", "/meetings", kid)).data.calls;
+  check("the app shows the call log", callList[0].outcome === "answered" && callList[0].durationSec === 21 && callList[0].meeting === "Call with mentor", callList[0]);
+  check("a test call works once the number is verified", (await call("POST", "/meetings/test-call", kid)).status === 201 && (await call("POST", "/meetings/test-call", outsider)).status === 400);
+
+  await prisma.meeting.create({ data: { userId: kidId, googleId: "ev-soon2", title: "Skipped", startsAt: new Date(Date.now() + 3 * 60_000) } });
+  await call("PUT", "/meetings/settings", kid, { reminderCalls: false });
+  check("no calls when reminder calls are off", (await meetMod.runReminderCalls(new Date())) === 0);
+
+  check("disconnecting removes the token and imported meetings", (await call("DELETE", "/meetings/google", kid)).status === 204 && !(await prisma.calendarLink.findUnique({ where: { userId: kidId } })) && (await prisma.meeting.count({ where: { userId: kidId } })) === 0 && seenReq.some(r => r.path === "/revoke"));
+  for (const k of ["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_AUTH_URL", "GOOGLE_TOKEN_URL", "GOOGLE_API_BASE", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_VOICE_FROM", "TWILIO_API_URL"]) delete process.env[k];
+  mock.close();
+  await prisma.reminderCall.deleteMany({ where: { userId: kidId } });
+  await prisma.user.update({ where: { id: kidId }, data: { callPhone: null, callPhoneVerifiedAt: null } });
+
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";
 

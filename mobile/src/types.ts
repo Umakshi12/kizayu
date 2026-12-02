@@ -156,3 +156,12 @@ export type BuddyMood = "energetic" | "chill" | "stressed" | "sleepy";
 export interface BuddyMessage { id: string; role: "user" | "buddy"; text: string; mood: BuddyMood | null; source: "model" | "scripted" | "safety" | null; createdAt: string }
 export interface BuddyState { messages: BuddyMessage[]; used: number; limit: number; mode: "model" | "scripted" }
 export interface BuddyReply { user: BuddyMessage; buddy: BuddyMessage; used: number; limit: number }
+
+// ---- Google Calendar meetings and reminder calls
+export interface MeetingItem { id: string; title: string; startsAt: string; endsAt: string | null; allDay: boolean; location: string | null; link: string | null; notified: boolean; callState: string | null }
+export interface ReminderCallItem { id: string; kind: "reminder" | "verify" | "test"; status: string; outcome: "answered" | "hung_up_early" | "declined" | "missed" | "failed" | null; durationSec: number | null; createdAt: string; meeting: string | null }
+export interface MeetingsState {
+  googleAvailable: boolean; callsAvailable: boolean; connected: boolean; email: string | null; lastSyncAt: string | null; needsReconnect: boolean;
+  settings: { meetingAlerts: boolean; reminderCalls: boolean; phone: string | null; phoneVerified: boolean };
+  meetings: MeetingItem[]; calls: ReminderCallItem[];
+}

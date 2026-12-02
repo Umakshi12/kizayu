@@ -34,6 +34,7 @@ import { albumsRouter } from "./routes/albums";
 import { brainRouter } from "./routes/brain";
 import { studyRouter } from "./routes/study";
 import { buddyRouter } from "./routes/buddy";
+import { meetingsPublicRouter, meetingsRouter } from "./routes/meetings";
 import { UPLOAD_DIR } from "./services/storage";
 
 export function createApp() {
@@ -61,11 +62,12 @@ export function createApp() {
   app.use("/delete-account", authLimit); // the public deletion page checks passwords, so it gets the sign-in rate limit
   app.use(legalRouter); // public /privacy and /terms pages for the store listings
   app.use(sosPublicRouter); // public private-link page for SOS contacts: /s/<token>
+  app.use(meetingsPublicRouter); // public: Google sign-in return page and signed Twilio call updates
   app.use(authRouter); // public: signup, login, OTP, Google, password reset (/me is protected inside)
 
   app.use(requireAuth);
   app.use(circlesRouter, socialRouter, dayRouter, healthRouter, doctorsRouter, gamesRouter, chatRouter, safetyRouter,
-    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter);
+    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter, meetingsRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
   app.use(errorHandler);

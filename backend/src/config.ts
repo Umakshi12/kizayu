@@ -54,3 +54,20 @@ export const CONTACT_EMAIL = env.SUPPORT_EMAIL ?? "support@kizayu.app";
 // Study buddy: any OpenAI-compatible chat endpoint (OpenAI, Groq, OpenRouter, Together, or your own model served with vLLM / llama.cpp / Ollama).
 // Read at call time, so it can be changed without a code change. Without it the buddy answers from simple built-in rules.
 export const buddyConfig = () => ({ url: process.env.BUDDY_API_URL, key: process.env.BUDDY_API_KEY, model: process.env.BUDDY_MODEL ?? "gpt-4o-mini" });
+
+// Google Calendar connection (a "Web application" OAuth client in Google Cloud). Read at call time.
+export const googleOAuthConfig = () => ({
+  clientId: process.env.GOOGLE_OAUTH_CLIENT_ID, clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+  authUrl: process.env.GOOGLE_AUTH_URL ?? "https://accounts.google.com/o/oauth2/v2/auth",
+  tokenUrl: process.env.GOOGLE_TOKEN_URL ?? "https://oauth2.googleapis.com/token",
+  apiBase: process.env.GOOGLE_API_BASE ?? "https://www.googleapis.com",
+});
+
+// Reminder calls via Twilio Voice (same account as SMS). Read at call time.
+export const voiceConfig = () => ({
+  sid: process.env.TWILIO_ACCOUNT_SID, token: process.env.TWILIO_AUTH_TOKEN, from: process.env.TWILIO_VOICE_FROM ?? process.env.TWILIO_FROM,
+  apiBase: process.env.TWILIO_API_URL ?? "https://api.twilio.com",
+});
+
+/** Key for encrypting stored Google tokens. Set TOKEN_ENCRYPTION_KEY in production; otherwise it is derived from JWT_SECRET. */
+export const tokenKeySource = () => process.env.TOKEN_ENCRYPTION_KEY ?? `${JWT_SECRET}:tokens`;

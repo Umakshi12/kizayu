@@ -9,7 +9,7 @@ export const userRoom = (userId: string) => `user:${userId}`;
 export interface NotifyInput {
   /** Who caused it. People who blocked this user don't get the notification. */
   from?: string;
-  kind: "chat" | "sos" | "comment" | "doctor" | "home" | "system" | "event" | "nudge" | "care" | "fitness" | "chores" | "checkin" | "memory" | "study";
+  kind: "chat" | "sos" | "comment" | "doctor" | "home" | "system" | "event" | "nudge" | "care" | "fitness" | "chores" | "checkin" | "memory" | "study" | "meeting";
   title: string;
   body: string;
   data?: Record<string, string>;
