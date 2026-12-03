@@ -30,13 +30,13 @@ export function ImOkStrip() {
   const set = !!d.time, done = d.doneToday;
   return (
     <Pressable onPress={() => (set || done ? (done ? router.push("/ok") : tap.mutate()) : router.push("/ok"))} accessibilityRole="button"
-      accessibilityLabel={done ? t("I'm OK") : set ? t("Tap I'm OK") : t("Turn on daily I'm OK")}
+      accessibilityLabel={done ? t("You are all good!") : set ? t("Tap I'm OK") : t("Turn on daily I'm OK")}
       style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 14, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: radius.lg, backgroundColor: done ? colors.successSoft : set ? colors.primarySoft : colors.card, borderWidth: 1, borderColor: done ? colors.success : colors.hairline, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: done ? colors.success : colors.primary }}>
-        <Ionicons name={done ? "checkmark" : "hand-left"} size={22} color="#fff" />
+      <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: done ? colors.success : colors.primary }}>
+        <Ionicons name={done ? "checkmark" : "hand-left"} size={24} color="#fff" />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: "800", fontSize: 16 }}>{done ? t("I'm OK") : set ? t("Tap I'm OK") : t("Daily I'm OK")}</Text>
+        <Text style={{ fontWeight: "800", fontSize: 17 }}>{done ? t("You are all good!") : set ? t("Tap I'm OK") : t("Daily I'm OK")}</Text>
         <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>{done ? t("Family knows you are safe") : set ? t("Let your family know you're fine") : t("Turn it on so family knows you're safe")}</Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={colors.muted} />
@@ -54,7 +54,7 @@ export function ChatsPreview() {
   if (!list.length) return null;
   return (
     <View style={{ marginBottom: 6 }}>
-      <View style={{ paddingHorizontal: 16 }}><SectionHeader title={t("Chats")} action={(circles.data?.length ?? 0) > 3 ? t("See all") : undefined} onAction={() => router.push("/circles")} /></View>
+      <View style={{ paddingHorizontal: 16 }}><SectionHeader title={t("Recent Chats")} action={`${t("See all")} ›`} onAction={() => router.push("/circles")} /></View>
       <View style={{ ...card, marginHorizontal: 16, paddingHorizontal: 14, paddingVertical: 4 }}>
         {list.map((c, i) => {
           const m = last[i]?.data?.at(-1);
@@ -62,8 +62,8 @@ export function ChatsPreview() {
           return (
             <Pressable key={c.id} onPress={() => { haptic.tap(); router.push(`/chat/${c.id}`); }} accessibilityRole="button" accessibilityLabel={`${c.name}. ${preview(m)}`}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, opacity: pressed ? 0.6 : 1 })}>
-              {other ? <Avatar uri={other.avatarUrl} name={other.name} size={46} /> : (
-                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
+              {other ? <Avatar uri={other.avatarUrl} name={other.name} size={54} /> : (
+                <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
                   <Ionicons name="people" size={22} color={colors.primary} />
                 </View>
               )}
@@ -89,14 +89,14 @@ export function QuickTiles() {
     { icon: "alert-circle", label: t("Emergency"), href: "/sos", tint: colors.danger, bg: colors.dangerSoft },
   ];
   return (
-    <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
-      {items.map(it => (
+    <View style={{ ...card, flexDirection: "row", marginHorizontal: 16, marginTop: 14, paddingVertical: 14 }}>
+      {items.map((it, i) => (
         <Pressable key={it.label} onPress={() => { haptic.tap(); router.push(it.href as never); }} accessibilityRole="button" accessibilityLabel={it.label}
-          style={({ pressed }) => ({ ...card, flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: radius.lg, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: it.bg, alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name={it.icon} size={22} color={it.tint} />
+          style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.border, opacity: pressed ? 0.6 : 1 })}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: it.bg, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name={it.icon} size={24} color={it.tint} />
           </View>
-          <Text style={{ fontWeight: "700", fontSize: 11 }} numberOfLines={1}>{it.label}</Text>
+          <Text style={{ fontWeight: "700", fontSize: 12 }} numberOfLines={1}>{it.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -122,8 +122,10 @@ export function NextCard() {
             <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>{next ? (next.at ? `${t("Today")}, ${clock(next.at)}` : t("Today")) : t("You're all caught up")}</Text>
           </View>
         </Pressable>
-        <Pressable onPress={() => { haptic.select(); setAll(!all); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={all ? t("Hide today's plan") : t("Show today's plan")}>
-          <Ionicons name={all ? "chevron-up" : "chevron-down"} size={22} color={colors.primary} />
+        <Pressable onPress={() => { haptic.select(); setAll(!all); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={all ? t("Hide today's plan") : t("Show today's plan")}
+          style={{ flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.card, borderRadius: radius.pill, paddingVertical: 8, paddingLeft: 16, paddingRight: 10 }}>
+          <Text style={{ color: colors.primary, fontWeight: "800" }}>{all ? t("Hide") : t("View")}</Text>
+          <Ionicons name={all ? "chevron-up" : "chevron-forward"} size={16} color={colors.primary} />
         </Pressable>
       </View>
       {all && <View style={{ marginTop: 10 }}><TodayCard /></View>}

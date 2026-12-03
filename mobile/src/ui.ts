@@ -98,5 +98,9 @@ Object.assign(HI, {
   "We'll remind you daily at this time": "हम रोज़ इसी समय याद दिलाएँगे", "Use a time like 5:00 PM": "5:00 PM जैसा समय लिखें", "Add a time to get a daily reminder": "रोज़ याद दिलाने के लिए समय जोड़ें",
   "Which test?": "कौन सा टेस्ट?", "Subject (optional)": "विषय (ज़रूरी नहीं)", "Date": "तारीख़", "Or type a date": "या तारीख़ लिखें", "Start time": "शुरू होने का समय", "How long?": "कितनी देर?", "Save test": "टेस्ट सेव करें", "Tomorrow": "कल",
   // habits
+  "Stay connected. Stay well.": "जुड़े रहें, स्वस्थ रहें।", "You are all good!": "आप बिल्कुल ठीक हैं!", "Stay connected with your loved ones": "अपनों से जुड़े रहें", "Search chats...": "चैट खोजें...",
+  "Recent Chats": "हाल की चैट", "View": "देखें", "Hide": "छिपाएँ", "Today's Tasks": "आज के काम", "A productive day starts with small steps!": "छोटे कदमों से एक अच्छा दिन शुरू होता है!",
+  "Evening Reminder": "शाम की याद", "Relax and unwind": "आराम करें और सुकून पाएँ", "Add a Habit": "आदत जोड़ें", "Save Habit": "आदत सेव करें", "Icon": "आइकन",
+  "Choose from popular habits or create your own": "लोकप्रिय आदतें चुनें या अपनी बनाएँ", "Or add custom habit": "या अपनी आदत जोड़ें",
   "How often": "कितनी बार", "Daily": "रोज़", "Weekly": "हफ़्ते में", "Custom": "अपनी पसंद",
 });

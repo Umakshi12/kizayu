@@ -46,23 +46,17 @@ function RoleCard({ on, title, sub, id, onPress, wide }: { on: boolean; title: s
   );
 }
 
-/** Welcome picture: the Kizayu mark with the things it keeps close floating around it. */
+/** Welcome picture: a warm family moment with the name over a soft curve, like the mockup. */
 function Illustration() {
-  const bubble = (icon: IconName, color: string, style: object) => (
-    <View style={[{ position: "absolute", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 }, style]}>
-      <Ionicons name={icon} size={26} color={color} />
-    </View>
-  );
   return (
-    <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 200, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", overflow: "hidden" }} accessibilityElementsHidden importantForAccessibility="no">
-      <View style={{ position: "absolute", width: 260, height: 260, borderRadius: 130, backgroundColor: "rgba(255,255,255,0.08)" }} />
-      <View style={{ position: "absolute", width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.10)" }} />
-      <Logo tile size={88} />
-      {bubble("people", "#18B26B", { top: 22, left: 28 })}
-      {bubble("shield-checkmark", "#E5484D", { top: 30, right: 30 })}
-      {bubble("heart", "#E0559A", { bottom: 24, left: 46 })}
-      {bubble("school", "#F2711C", { bottom: 30, right: 44 })}
-    </LinearGradient>
+    <View style={{ borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.card, ...shadow }} accessibilityElementsHidden importantForAccessibility="no">
+      <Image source={require("../../assets/roles/welcome-hero.jpg")} resizeMode="cover" style={{ width: "100%", height: 210 }} />
+      <View style={{ alignItems: "center", paddingVertical: 14 }}>
+        <Logo size={44} />
+        <Text style={{ fontSize: 26, fontWeight: "800", letterSpacing: -0.6, marginTop: 2 }}>Kizayu</Text>
+        <Text style={{ color: colors.muted, marginTop: 2 }}>{t("Stay connected. Stay well.")}</Text>
+      </View>
+    </View>
   );
 }
 

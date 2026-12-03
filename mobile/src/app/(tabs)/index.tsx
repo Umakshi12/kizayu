@@ -221,15 +221,24 @@ export default function Home() {
           <Avatar uri={user?.avatarUrl} name={user?.name} size={42} />
         </Pressable>
       </View>
-      <View style={{ paddingHorizontal: 18, paddingBottom: 6 }}>
-        <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "500" }}>{greeting()},</Text>
-        <Text style={{ fontSize: 24, fontWeight: "800", letterSpacing: -0.4 }} numberOfLines={1}>{first}</Text>
-      </View>
       {feed.isLoading ? <Loading /> : feed.error ? <ErrorView error={feed.error} onRetry={() => feed.refetch()} /> : (
         <FlatList
           data={feed.data?.items ?? []}
           keyExtractor={p => p.id}
-          ListHeaderComponent={<View style={{ marginBottom: 10 }}><SosBanner /><ImOkStrip /><Stories /><ChatsPreview /><QuickTiles /><NextCard /><HomeMemories /></View>}
+          ListHeaderComponent={<View style={{ marginBottom: 10 }}>
+            <SosBanner /><ImOkStrip />
+            <View style={{ paddingHorizontal: 18, paddingTop: 4, paddingBottom: 12 }}>
+              <Text style={{ color: colors.text, fontSize: 24, fontWeight: "600" }}>{greeting()},</Text>
+              <Text style={{ fontSize: 36, fontWeight: "800", letterSpacing: -0.8 }} numberOfLines={1}>{first}</Text>
+              <Text style={{ color: colors.muted, fontSize: 15, marginTop: 4 }}>{t("Stay connected with your loved ones")}</Text>
+            </View>
+            <Pressable onPress={() => router.push("/search")} accessibilityRole="search" accessibilityLabel={t("Search chats...")}
+              style={{ marginHorizontal: 16, marginBottom: 14, flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 20, height: 52, ...shadow }}>
+              <Ionicons name="search" size={20} color={colors.text} />
+              <Text style={{ color: colors.muted, fontSize: 16 }}>{t("Search chats...")}</Text>
+            </Pressable>
+            <ChatsPreview /><QuickTiles /><NextCard /><Stories /><HomeMemories />
+          </View>}
           renderItem={({ item }) => <PostCard post={item} />}
           ListEmptyComponent={<Welcome name={first} />}
           ListFooterComponent={(feed.data?.items.length ?? 0) > 0 ? <Button title="Share a moment" icon="camera" variant="soft" onPress={() => router.navigate("/camera")} style={{ marginHorizontal: 16, marginTop: 4 }} /> : undefined}

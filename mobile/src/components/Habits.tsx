@@ -69,10 +69,10 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
 
   return (
     <Backdrop visible={visible} onClose={onClose}>
-      <Text style={{ fontSize: 22, fontWeight: "800", marginBottom: 12 }}>{habit ? "Edit habit" : "New habit"}</Text>
+      <Text style={{ fontSize: 22, fontWeight: "800", marginBottom: 12 }}>{habit ? "Edit habit" : t("Add a Habit")}</Text>
       {!habit && (
         <>
-        <Text style={{ color: colors.muted, marginBottom: 12 }}>Choose a habit or create your own</Text>
+        <Text style={{ color: colors.muted, marginBottom: 12 }}>{t("Choose from popular habits or create your own")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
           {SUGGESTIONS.map(s => {
             const on = title === s.title;
@@ -87,21 +87,13 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
         </View>
         </>
       )}
-      <Field label="Custom habit" value={title} onChangeText={setTitle} placeholder="Evening walk" maxLength={60} autoCapitalize="sentences" />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-        {HABIT_ICONS.map(n => (
-          <Pressable key={n} onPress={() => { haptic.select(); setIcon(n); }} accessibilityLabel={`Icon ${n}`}
-            style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: icon === n ? colors.primarySoft : colors.card, borderWidth: 2, borderColor: icon === n ? colors.primary : colors.border }}>
-            <Ionicons name={n} size={20} color={icon === n ? colors.primary : colors.muted} />
-          </Pressable>
-        ))}
-      </View>
+      <Field label={t("Or add custom habit")} icon="pencil" value={title} onChangeText={setTitle} placeholder="Evening walk" maxLength={60} autoCapitalize="sentences" />
       <Text style={{ fontWeight: "700", marginBottom: 8 }}>{t("How often")}</Text>
-      <View style={{ flexDirection: "row", backgroundColor: colors.primaryTint, borderRadius: radius.pill, padding: 4, marginBottom: 10 }}>
+      <View style={{ flexDirection: "row", gap: 10, marginBottom: 12 }}>
         {(["daily", "weekly", "custom"] as Freq[]).map(f => (
           <Pressable key={f} onPress={() => pickFreq(f)} accessibilityRole="tab" accessibilityState={{ selected: freq === f }}
-            style={{ flex: 1, paddingVertical: 9, alignItems: "center", borderRadius: radius.pill, backgroundColor: freq === f ? colors.card : "transparent" }}>
-            <Text style={{ fontWeight: "700", color: freq === f ? colors.primary : colors.muted }}>{t(f === "daily" ? "Daily" : f === "weekly" ? "Weekly" : "Custom")}</Text>
+            style={{ flex: 1, paddingVertical: 12, alignItems: "center", borderRadius: radius.pill, backgroundColor: freq === f ? colors.primary : colors.card, borderWidth: freq === f ? 0 : 1, borderColor: colors.border }}>
+            <Text style={{ fontWeight: "700", color: freq === f ? "#fff" : colors.text }}>{t(f === "daily" ? "Daily" : f === "weekly" ? "Weekly" : "Custom")}</Text>
           </Pressable>
         ))}
       </View>
@@ -130,11 +122,20 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
         <Text style={{ width: 40, textAlign: "center", fontWeight: "800", fontSize: 18 }}>{target}</Text>
         <Pressable onPress={() => setTarget(Math.min(20, target + 1))} accessibilityLabel="More" style={step}><Ionicons name="add" size={20} color={colors.text} /></Pressable>
       </View>
+      <Text style={{ fontWeight: "700", marginBottom: 8 }}>{t("Icon")}</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
+        {HABIT_ICONS.map(n => (
+          <Pressable key={n} onPress={() => { haptic.select(); setIcon(n); }} accessibilityLabel={`Icon ${n}`}
+            style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: icon === n ? colors.primarySoft : colors.card, borderWidth: 2, borderColor: icon === n ? colors.primary : colors.border }}>
+            <Ionicons name={n} size={20} color={icon === n ? colors.primary : colors.muted} />
+          </Pressable>
+        ))}
+      </View>
       <Field label="Remind me at (optional)" value={remind} onChangeText={setRemind} placeholder="7:30 PM" maxLength={8} autoCapitalize="none"
         hint={badTime ? "Use a time like 7:30 PM or 19:30" : "A daily reminder on this phone"} />
       <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
         {habit && <Button title="Delete" variant="ghost" onPress={confirmDelete} style={{ flex: 1 }} />}
-        <Button title="Save" onPress={() => save.mutate()} loading={save.isPending} disabled={!title.trim() || badTime} style={{ flex: 1 }} />
+        <Button title={habit ? t("Save") : t("Save Habit")} icon={habit ? undefined : "arrow-forward"} onPress={() => save.mutate()} loading={save.isPending} disabled={!title.trim() || badTime} style={{ flex: 1 }} />
       </View>
     </Backdrop>
   );

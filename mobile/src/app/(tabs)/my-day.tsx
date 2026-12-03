@@ -32,22 +32,23 @@ function TaskRow({ task, onDone, busy }: { task: Task; onDone: () => void; busy:
   const ic = TASK_ICONS[task.icon] ?? TASK_ICONS.check;
   const sub = task.targetCount > 1 ? `${task.subtitle ?? "Today"} • ${task.doneCount}/${task.targetCount}` : task.subtitle;
   return (
-    <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 }}>
-      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: ic.bg, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={ic.name} size={24} color={ic.color} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{task.title}</Text>
-        {sub ? <Text style={{ color: colors.muted, marginTop: 2 }}>{sub}</Text> : null}
-      </View>
+    <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10, paddingVertical: 14 }}>
       {task.done ? (
-        <Ionicons name="checkmark-circle" size={34} color={colors.success} accessibilityLabel="Done" />
+        <Ionicons name="checkmark-circle" size={32} color={colors.success} accessibilityLabel="Done" />
       ) : (
         <Pressable onPress={onDone} disabled={busy} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: false, busy }} accessibilityLabel={`Mark ${task.title} done`}
-          style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2.5, borderColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: busy ? 0.4 : 1 }}>
-          {busy && <Ionicons name="ellipsis-horizontal" size={16} color={colors.primary} />}
+          style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.faint, alignItems: "center", justifyContent: "center", opacity: busy ? 0.4 : 1 }}>
+          {busy && <Ionicons name="ellipsis-horizontal" size={14} color={colors.primary} />}
         </Pressable>
       )}
+      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: ic.bg, alignItems: "center", justifyContent: "center" }}>
+        <Ionicons name={ic.name} size={22} color={ic.color} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text, textDecorationLine: task.done ? "line-through" : "none" }}>{task.title}</Text>
+        {sub ? <Text style={{ color: colors.muted, marginTop: 2 }}>{sub}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.faint} />
     </Card>
   );
 }
@@ -176,36 +177,30 @@ export default function MyDay() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 21, fontWeight: "800" }}>{new Date().getHours() < 12 ? t("Good morning") : new Date().getHours() < 17 ? t("Good afternoon") : t("Good evening")}!</Text>
-              <Text style={{ color: colors.muted, marginTop: 2 }}>{total ? (finished === total ? "All done for today. Well done!" : `${finished} of ${total} done. Keep going.`) : "Let's plan today's tasks."}</Text>
+              <Text style={{ color: colors.muted, marginTop: 2 }}>{total && finished > 0 ? (finished === total ? "All done for today. Well done!" : `${finished} of ${total} done. Keep going.`) : t("A productive day starts with small steps!")}</Text>
             </View>
-            <Text style={{ fontWeight: "800", fontSize: 18, color: colors.primary }}>{Math.round(pct * 100)}%</Text>
+            {total > 0 && <Text style={{ fontWeight: "800", fontSize: 18, color: colors.primary }}>{Math.round(pct * 100)}%</Text>}
           </View>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.card, marginTop: 14, overflow: "hidden" }}>
+          {total > 0 && <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.card, marginTop: 14, overflow: "hidden" }}>
             <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
-          </View>
+          </View>}
         </View>
 
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
-          {days.map(d => {
-            const on = d.key === selected;
-            return (
-              <Pressable key={d.key} onPress={() => { haptic.select(); setSelected(d.key); }}
-                style={{ flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: radius.md, overflow: "hidden", backgroundColor: on ? "transparent" : colors.card, borderWidth: on ? 0 : 1, borderColor: colors.hairline }}>
-                {on && <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
-                <Text style={{ color: on ? "rgba(255,255,255,0.85)" : colors.muted, fontWeight: "600", fontSize: 12 }}>{d.dow}</Text>
-                <Text style={{ color: on ? "#fff" : colors.text, fontWeight: "800", fontSize: 19, marginTop: 2 }}>{d.num}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <SectionHeader title="Today's tasks" action={tasks.data?.items.length ? `${tasks.data.remaining} left` : undefined} />
+        <SectionHeader title={t("Today's Tasks")} action={tasks.data?.items.length ? `${tasks.data.remaining} left` : undefined} />
         {tasks.isLoading ? <Loading rows={2} /> : tasks.error ? <ErrorView error={tasks.error} onRetry={() => tasks.refetch()} /> :
           !isToday ? <Card><Empty compact icon="repeat" text="Tasks repeat every day. Switch to today to check them off." /></Card> :
           tasks.data!.items.length === 0 ? <Card><Empty compact icon="checkbox-outline" title="No tasks yet" text="Add medicines, water, a walk or anything you want to remember." actionLabel="Add a task" onAction={() => setAdding(true)} /></Card> :
           tasks.data!.items.map(t => (
             <TaskRow key={t.id} task={t} onDone={() => done.mutate(t.id)} busy={done.isPending && done.variables === t.id} />
           ))}
+
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.primarySoft, marginBottom: 6 }}>
+          <Ionicons name="moon" size={30} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "800", fontSize: 15 }}>{t("Evening Reminder")}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, marginTop: 1 }}>{t("Relax and unwind")}</Text>
+          </View>
+        </View>
 
         <HabitsSection />
 
