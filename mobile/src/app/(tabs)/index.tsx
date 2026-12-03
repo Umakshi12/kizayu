@@ -213,12 +213,13 @@ export default function Home() {
   return (
     <Screen tab>
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingTop: 10, paddingBottom: 8, gap: 12 }}>
-        <Pressable onPress={() => router.navigate("/profile")} accessibilityLabel="Your profile">
-          <Avatar uri={user?.avatarUrl} name={user?.name} size={46} />
-        </Pressable>
-        <View style={{ flex: 1, alignItems: "center" }}><Logo tile size={40} /></View>
+        <Logo size={40} />
+        <Text style={{ flex: 1, fontSize: 22, fontWeight: "800", letterSpacing: -0.4 }}>{APP_NAME}</Text>
         <IconButton icon="search" label="Search" onPress={() => router.push("/search")} />
         <IconButton icon="notifications-outline" label={n.data?.unread ? `Notifications, ${n.data.unread} unread` : "Notifications"} badge={n.data?.unread} onPress={() => router.push("/notifications")} />
+        <Pressable onPress={() => router.navigate("/profile")} accessibilityLabel="Your profile">
+          <Avatar uri={user?.avatarUrl} name={user?.name} size={42} />
+        </Pressable>
       </View>
       <View style={{ paddingHorizontal: 18, paddingBottom: 6 }}>
         <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "500" }}>{greeting()},</Text>

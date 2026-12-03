@@ -11,7 +11,7 @@ import { OkFamilyCard } from "../../components/OkFamilyCard";
 import { t } from "../../ui";
 import { Text } from "../../components/Text";
 import { Avatar, Card, Empty, ErrorView, GradientCard, Header, IconName, IconTile, Loading, Pill, Screen, SectionHeader, timeAgo } from "../../components/ui";
-import { colors, gradients, radius, statusColor } from "../../theme";
+import { colors, gradients, radius, shadow, statusColor } from "../../theme";
 import type { Circle, Pulse, Status } from "../../types";
 
 const EVENT_ICON: Record<string, { name: IconName; color: string; bg: string }> = {
@@ -21,9 +21,11 @@ const EVENT_ICON: Record<string, { name: IconName; color: string; bg: string }> 
   alert: { name: "warning", color: colors.warn, bg: colors.warnSoft },
 };
 
-const QUICK: { label: string; icon: IconName; href: string; warn?: boolean }[] = [
-  { label: "SOS", icon: "alert", href: "/sos", warn: true }, { label: "Safe walk", icon: "timer", href: "/checkin" },
-  { label: "Location", icon: "location", href: "/safety" }, { label: "Doctor", icon: "medical", href: "/doctor" },
+const QUICK: { label: string; caption: string; icon: IconName; href: string; tint: string; bg: string; warn?: boolean }[] = [
+  { label: "Medicines", caption: "Vitals & health vault", icon: "medkit", href: "/health/me", tint: "#E0559A", bg: colors.pinkSoft },
+  { label: "Family Doctor", caption: "Records & chat", icon: "medical", href: "/doctor", tint: colors.primary, bg: colors.primarySoft },
+  { label: "Emergency SOS", caption: "Get help now", icon: "alert", href: "/sos", tint: "#fff", bg: colors.danger, warn: true },
+  { label: "Safe walk", caption: "Timer that alerts family", icon: "timer", href: "/checkin", tint: "#F07A2B", bg: colors.orangeSoft },
 ];
 
 type Tool = { label: string; caption: string; icon: IconName; href: string; grad: readonly [string, string, ...string[]] };
@@ -94,26 +96,26 @@ export default function Care() {
 
           <SosBanner />
 
-          <GradientCard colors={allGood ? gradients.hero : gradients.danger}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-              <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name={!allGood ? "warning" : alone ? "people" : "heart"} size={28} color="#fff" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: "#fff", fontWeight: "800", fontSize: 19 }}>{!allGood ? "Someone needs attention" : alone ? "Bring your family in" : "Everyone is doing great"}</Text>
-                <Text style={{ color: "rgba(255,255,255,0.85)", marginTop: 2 }}>{!allGood ? "An SOS alert was sent in the last 24 hours" : alone ? "Invite them to see how everyone is doing" : "Here's what's happening today"}</Text>
-              </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: radius.xl, backgroundColor: allGood ? colors.successSoft : colors.dangerSoft }}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: allGood ? colors.success : colors.danger, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name={!allGood ? "warning" : alone ? "people" : "heart"} size={26} color="#fff" />
             </View>
-          </GradientCard>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: "800", fontSize: 18, color: allGood ? colors.successText : colors.danger }}>{!allGood ? "Someone needs attention" : alone ? "Bring your family in" : "Family safe & healthy"}</Text>
+              <Text style={{ color: colors.muted, marginTop: 2 }}>{!allGood ? "An SOS alert was sent in the last 24 hours" : alone ? "Invite them to see how everyone is doing" : "All is well today"}</Text>
+            </View>
+            {allGood && !alone && <Ionicons name="checkmark-circle" size={28} color={colors.success} />}
+          </View>
 
-          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 16 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 14 }}>
             {QUICK.map(q => (
               <Pressable key={q.label} onPress={() => { q.warn ? haptic.warning() : haptic.tap(); router.push(q.href as never); }} accessibilityRole="button" accessibilityLabel={q.label}
-                style={({ pressed }) => ({ alignItems: "center", width: "23%", opacity: pressed ? 0.85 : 1 })}>
-                <View style={{ width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center", backgroundColor: q.warn ? colors.danger : colors.primarySoft }}>
-                  <Ionicons name={q.icon} size={28} color={q.warn ? "#fff" : colors.primary} />
+                style={({ pressed }) => ({ width: "47.8%", alignItems: "center", paddingVertical: 18, paddingHorizontal: 10, borderRadius: radius.xl, backgroundColor: q.warn ? colors.dangerSoft : colors.card, opacity: pressed ? 0.85 : 1, ...(q.warn ? {} : shadow) })}>
+                <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: q.warn ? colors.danger : q.bg }}>
+                  <Ionicons name={q.icon} size={28} color={q.warn ? "#fff" : q.tint} />
                 </View>
-                <Text style={{ fontWeight: "700", fontSize: 12, marginTop: 6, textAlign: "center", color: q.warn ? colors.danger : colors.text }} numberOfLines={1}>{t(q.label)}</Text>
+                <Text style={{ fontWeight: "800", fontSize: 15, marginTop: 10, color: q.warn ? colors.danger : colors.text }}>{t(q.label)}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "center" }} numberOfLines={1}>{t(q.caption)}</Text>
               </Pressable>
             ))}
           </View>

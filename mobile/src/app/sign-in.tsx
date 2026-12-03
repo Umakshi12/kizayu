@@ -30,8 +30,8 @@ function EmailForm({ setError }: { setError: (e: string | null) => void }) {
   };
   return (
     <>
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="Your password" onSubmitEditing={submit} />
+      <Field label="Email" icon="mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
+      <Field label="Password" icon="lock-closed" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="Your password" onSubmitEditing={submit} />
       <Text onPress={() => router.push("/forgot-password")} style={{ color: colors.primary, fontWeight: "600", alignSelf: "flex-end", marginTop: -6, marginBottom: 16 }}>Forgot password?</Text>
       <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
     </>
@@ -96,7 +96,7 @@ export default function SignIn() {
     <Screen>
       <KeyboardAvoidingView behavior={Platform.OS === "web" ? undefined : "padding"} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 20, flexGrow: 1, justifyContent: "center", maxWidth: 480, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
-          <GradientCard style={{ alignItems: "center", paddingVertical: 30, marginBottom: -28, paddingBottom: 54 }}>
+          <GradientCard colors={["#06141D", "#0A3550", "#0A7FA8"]} style={{ alignItems: "center", paddingVertical: 30, marginBottom: -28, paddingBottom: 54 }}>
             <Logo size={96} />
             <Text style={{ fontSize: 32, fontWeight: "800", color: "#fff", marginTop: 14, letterSpacing: -0.8 }}>{APP_NAME}</Text>
             <Text style={{ color: "rgba(255,255,255,0.85)", marginTop: 4 }}>Stay close to the people who matter</Text>

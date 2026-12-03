@@ -99,13 +99,13 @@ export const shadow = {
   elevation: 3,
 } as const;
 
-/** Cyan glow under dark buttons and hero cards, like the logo on black. */
+/** A soft, neutral lift under buttons and hero cards. No coloured glow. */
 export const glow = {
-  shadowColor: "#00B8E6",
-  shadowOpacity: 0.35,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 8,
+  shadowColor: "#0B2533",
+  shadowOpacity: 0.1,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 3,
 } as const;
 
 export const statusColor = (s: string) =>
@@ -120,8 +120,8 @@ const THEME_KEY = "kz_theme";
 function readPref(): ThemePref {
   try {
     const v = Platform.OS === "web" ? globalThis.localStorage?.getItem(THEME_KEY) : SecureStore.getItem(THEME_KEY);
-    return v === "light" || v === "dark" ? v : "system";
-  } catch { return "system"; }
+    return v === "light" || v === "dark" || v === "system" ? v : "light";
+  } catch { return "light"; }
 }
 
 const pref = readPref();

@@ -49,9 +49,9 @@ function ShortcutCard({ s, mine }: { s: Shortcut; mine: boolean }) {
         <Text selectable style={{ color: colors.primaryDark, fontWeight: "700" }}>{s.link}</Text>
       </Pressable>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button title={copied ? t("Copied") : t("Copy link")} icon={copied ? "checkmark" : "copy"} variant="soft" onPress={copy} style={{ flex: 1 }} />
-        <Button title={t("Share")} icon="share-outline" variant="soft" onPress={() => Share.share({ message: s.link })} style={{ flex: 1 }} />
-        <Button title={t("Try it")} icon="play" onPress={() => router.push(s.route as never)} style={{ flex: 1 }} />
+        <Button title={copied ? t("Copied") : t("Copy")} icon={copied ? "checkmark" : "copy"} variant="soft" size="sm" onPress={copy} style={{ flex: 1 }} />
+        <Button title={t("Share")} icon="share-outline" variant="soft" size="sm" onPress={() => Share.share({ message: s.link })} style={{ flex: 1 }} />
+        <Button title={t("Try it")} icon="play" size="sm" onPress={() => router.push(s.route as never)} style={{ flex: 1 }} />
       </View>
     </Card>
   );

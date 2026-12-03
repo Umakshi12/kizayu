@@ -147,18 +147,19 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
   );
 }
 
-export function Field(props: TextInputProps & { label: string; hint?: string }) {
-  const { label, hint, style, onFocus, onBlur, secureTextEntry, ...rest } = props;
+export function Field(props: TextInputProps & { label: string; hint?: string; icon?: IconName }) {
+  const { label, hint, icon, style, onFocus, onBlur, secureTextEntry, ...rest } = props;
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false); // password fields get an eye button to show what was typed
   return (
     <View style={{ marginBottom: 16 }}>
       <Text style={s.label}>{label}</Text>
       <View>
+        {icon && <View pointerEvents="none" style={{ position: "absolute", left: 18, top: 0, bottom: 0, justifyContent: "center", zIndex: 1 }}><Ionicons name={icon} size={20} color={focused ? colors.primary : colors.muted} /></View>}
         <TextInput
           autoCapitalize="none" {...rest} secureTextEntry={!!secureTextEntry && !shown}
           onFocus={e => { setFocused(true); onFocus?.(e); }} onBlur={e => { setFocused(false); onBlur?.(e); }}
-          style={[s.input, focused && s.inputFocused, secureTextEntry ? { paddingRight: 52 } : null, style]}
+          style={[s.input, !rest.multiline && { borderRadius: radius.pill, paddingHorizontal: 20 }, focused && s.inputFocused, icon ? { paddingLeft: 50 } : null, secureTextEntry ? { paddingRight: 52 } : null, style]}
         />
         {secureTextEntry && (
           <Pressable onPress={() => { haptic.select(); setShown(v => !v); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={shown ? "Hide password" : "Show password"}
