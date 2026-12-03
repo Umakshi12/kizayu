@@ -871,11 +871,11 @@ async function main() {
   check("an owner can edit anyone's event", (await call("PATCH", `/events/${evA.data.id}`, parent, { title: "Sunday brunch" })).status === 200);
 
   const evMod = await import("./routes/events");
-  const hubEv = await prisma.familyEvent.create({ data: { circleId: hub.id, createdById: mom.user.id, title: "Movie night", startsAt: new Date("2026-12-10T14:00:00Z") } });
+  const hubEv = await prisma.familyEvent.create({ data: { circleId: hub.id, createdById: mom.user.id, title: "Movie night", startsAt: new Date(calBase.getTime() + 40 * 86400e3 + 14 * 3600e3) } });
   const nEv0 = (await hubNotes(dad.user.id, "event")).length;
-  check("no reminder when it's far away", (await evMod.runEventReminders(new Date("2026-12-05T14:00:00Z"))) === 0);
-  check("day-before reminder goes to everyone, once", (await evMod.runEventReminders(new Date("2026-12-09T20:00:00Z"))) === 1 && (await evMod.runEventReminders(new Date("2026-12-09T20:30:00Z"))) === 0 && (await hubNotes(dad.user.id, "event")).length === nEv0 + 1);
-  check("an hour-before reminder follows", (await evMod.runEventReminders(new Date("2026-12-10T13:30:00Z"))) === 1 && (await hubNotes(dad.user.id, "event"))[0].title.includes("within the hour"));
+  check("no reminder when it's far away", (await evMod.runEventReminders(new Date(calBase.getTime() + 35 * 86400e3 + 14 * 3600e3))) === 0);
+  check("day-before reminder goes to everyone, once", (await evMod.runEventReminders(new Date(calBase.getTime() + 39 * 86400e3 + 20 * 3600e3))) === 1 && (await evMod.runEventReminders(new Date(calBase.getTime() + 39 * 86400e3 + 20.5 * 3600e3))) === 0 && (await hubNotes(dad.user.id, "event")).length === nEv0 + 1);
+  check("an hour-before reminder follows", (await evMod.runEventReminders(new Date(calBase.getTime() + 40 * 86400e3 + 13.5 * 3600e3))) === 1 && (await hubNotes(dad.user.id, "event"))[0].title.includes("within the hour"));
   check("the birthday reminder fires the day before", (await evMod.runEventReminders(new Date(bdayOcc.getTime() - 12 * 3600e3))) >= 1 && (await hubNotes(dad.user.id, "event")).some(n => n.title.includes("Tomorrow: Mom's birthday")));
   check("a leap-day birthday lands on Feb 28 in normal years", evMod.nextOccurrence({ startsAt: new Date("2000-02-29T00:00:00Z"), repeat: "yearly" }, new Date("2027-01-01T00:00:00Z"))!.toISOString().startsWith("2027-02-28"));
   await prisma.familyEvent.delete({ where: { id: hubEv.id } });
