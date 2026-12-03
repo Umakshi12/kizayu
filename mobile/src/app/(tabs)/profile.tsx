@@ -11,6 +11,7 @@ import { haptic } from "../../haptics";
 import { Avatar, Button, Card, IconName, IconTile } from "../../components/ui";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { t } from "../../ui";
+import { useUi } from "../../uiPrefs";
 import { colors, glow, gradients, radius } from "../../theme";
 
 type Row = { icon: IconName; tint: string; bg: string; title: string; sub?: string; href: string; badge?: number };
@@ -45,7 +46,9 @@ export default function Profile() {
   const { user, signOut } = useAuth();
   const notifications = useNotifications();
   const premium = usePremiumPlans();
+  const { prefs } = useUi();
   if (!user) return null;
+  const ROLE_LABEL = { parent: "A parent", student: "A student", worker: "A working professional", elder: "A grandparent", other: "Someone else" } as const;
 
   const family: Row[] = [
     { icon: "people", tint: colors.primary, bg: colors.primarySoft, title: "My Circles", sub: "Family, friends and relatives", href: "/circles" },
@@ -58,6 +61,7 @@ export default function Profile() {
     { icon: "notifications", tint: colors.primary, bg: colors.primarySoft, title: "Notifications", href: "/notifications", badge: notifications.data?.unread },
     { icon: "options", tint: colors.muted, bg: colors.greySoft, title: "Notification settings", sub: "Choose what reaches you", href: "/notification-settings" },
     { icon: "flash", tint: "#F07A2B", bg: colors.orangeSoft, title: t("Shortcuts"), sub: "Back tap for SOS, tasks, tests, expenses", href: "/shortcuts" },
+    { icon: "swap-horizontal", tint: "#8A5CF6", bg: colors.primarySoft, title: t("I use Kizayu as"), sub: t(ROLE_LABEL[prefs.role ?? "other"]) + " · " + t("Tap to change"), href: "/appearance" },
     { icon: "text", tint: colors.primary, bg: colors.primarySoft, title: t("Appearance and language"), sub: t("Text size, language, simple mode"), href: "/appearance" },
     { icon: "lock-closed", tint: colors.text, bg: colors.greySoft, title: "Account & Security", sub: user.hasPassword ? "Password, email, phone" : "Add a password", href: "/account" },
     user.doctorId
