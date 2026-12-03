@@ -105,6 +105,7 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="task-add" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="test-add" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="shortcuts" />
+          <Stack.Screen name="care-tips" />
           <Stack.Screen name="brain" />
           <Stack.Screen name="brain-play" options={{ gestureEnabled: false }} />
           <Stack.Screen name="study-timetable" />

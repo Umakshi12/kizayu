@@ -22,10 +22,10 @@ const EVENT_ICON: Record<string, { name: IconName; color: string; bg: string }> 
 };
 
 const QUICK: { label: string; caption: string; icon: IconName; href: string; tint: string; bg: string; warn?: boolean }[] = [
-  { label: "Medicines", caption: "Vitals & health vault", icon: "medkit", href: "/health/me", tint: "#E0559A", bg: colors.pinkSoft },
-  { label: "Family Doctor", caption: "Records & chat", icon: "medical", href: "/doctor", tint: colors.primary, bg: colors.primarySoft },
-  { label: "Emergency SOS", caption: "Get help now", icon: "alert", href: "/sos", tint: "#fff", bg: colors.danger, warn: true },
-  { label: "Safe walk", caption: "Timer that alerts family", icon: "timer", href: "/checkin", tint: "#F07A2B", bg: colors.orangeSoft },
+  { label: "Medicines", caption: "", icon: "medkit", href: "/health/me", tint: "#E0559A", bg: colors.pinkSoft },
+  { label: "Health", caption: "Track & monitor", icon: "pulse", href: "/health/me", tint: colors.primary, bg: colors.primarySoft },
+  { label: "Emergency", caption: "Get help", icon: "alert", href: "/sos", tint: "#fff", bg: colors.danger, warn: true },
+  { label: "Care Tips", caption: "For a healthy life", icon: "heart", href: "/care-tips", tint: "#E5484D", bg: colors.dangerSoft },
 ];
 
 type Tool = { label: string; caption: string; icon: IconName; href: string; grad: readonly [string, string, ...string[]] };
@@ -77,6 +77,8 @@ export default function Care() {
     pulse.refetch();
   };
 
+  const today = useQuery({ queryKey: ["home-today"], queryFn: () => get<{ items: { kind: string; done: boolean }[] }>("/home/today") });
+  const medsDue = (today.data?.items ?? []).filter(i => i.kind === "medicine" && !i.done).length;
   const allGood = pulse.data?.summary !== "needs_attention";
   const alone = (circle?.members.length ?? 1) <= 1; // nobody to report on yet
   const others = (pulse.data?.members ?? []).filter(m => m.id !== user?.id);
@@ -115,14 +117,14 @@ export default function Care() {
                   <Ionicons name={q.icon} size={28} color={q.warn ? "#fff" : q.tint} />
                 </View>
                 <Text style={{ fontWeight: "800", fontSize: 15, marginTop: 10, color: q.warn ? colors.danger : colors.text }}>{t(q.label)}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "center" }} numberOfLines={1}>{t(q.caption)}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "center" }} numberOfLines={1}>{q.label === "Medicines" ? (medsDue ? t("{n} due today", { n: medsDue }) : t("All taken")) : t(q.caption)}</Text>
               </Pressable>
             ))}
           </View>
 
           {circleId && <OkFamilyCard circleId={circleId} />}
 
-          <SectionHeader title="Members" action={others.length ? undefined : "Invite"} onAction={() => router.push("/circles")} />
+          <SectionHeader title={t("Family Members")} action={`${t("See all")} ›`} onAction={() => router.push("/circles")} />
           <Card style={{ paddingVertical: 14 }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18, paddingHorizontal: 2 }}>
               {(pulse.data?.members ?? []).map(m => (
@@ -136,16 +138,15 @@ export default function Care() {
                   </View>
                 </Pressable>
               ))}
-              {!others.length && (
+              {(
                 <Pressable onPress={() => router.push("/circles")} style={{ alignItems: "center", width: 68 }} accessibilityLabel="Invite family">
                   <View style={{ width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderStyle: "dashed", borderColor: "#7FD9F0", alignItems: "center", justifyContent: "center" }}>
                     <Ionicons name="person-add" size={22} color={colors.primary} />
                   </View>
-                  <Text style={{ fontWeight: "700", marginTop: 6, fontSize: 13, color: colors.primary }}>Invite</Text>
+                  <Text style={{ fontWeight: "700", marginTop: 6, fontSize: 13, color: colors.primary }}>{t("Add")}</Text>
                 </Pressable>
               )}
             </ScrollView>
-            <Text style={{ color: colors.faint, fontSize: 12, marginTop: 12 }}>Tap your photo to change your status. Tap someone to open their Health Vault.</Text>
           </Card>
 
           {SECTIONS.map(sec => (

@@ -102,5 +102,8 @@ Object.assign(HI, {
   "Recent Chats": "हाल की चैट", "View": "देखें", "Hide": "छिपाएँ", "Today's Tasks": "आज के काम", "A productive day starts with small steps!": "छोटे कदमों से एक अच्छा दिन शुरू होता है!",
   "Evening Reminder": "शाम की याद", "Relax and unwind": "आराम करें और सुकून पाएँ", "Add a Habit": "आदत जोड़ें", "Save Habit": "आदत सेव करें", "Icon": "आइकन",
   "Choose from popular habits or create your own": "लोकप्रिय आदतें चुनें या अपनी बनाएँ", "Or add custom habit": "या अपनी आदत जोड़ें",
+  "Care Tips": "देखभाल के सुझाव", "For a healthy life": "स्वस्थ जीवन के लिए", "Health": "सेहत", "Emergency": "आपातकाल", "Track & monitor": "ट्रैक और निगरानी", "Get help": "मदद पाएँ",
+  "Family Members": "परिवार के सदस्य", "Add": "जोड़ें", "{n} due today": "आज {n} बाकी", "All taken": "सब ले ली गईं",
+  "These are general tips, not medical advice. If you feel unwell or have a health condition, talk to your doctor. In an emergency, call your local emergency number.": "ये सामान्य सुझाव हैं, चिकित्सकीय सलाह नहीं। तबीयत ठीक न हो या कोई बीमारी हो तो अपने डॉक्टर से बात करें। आपातकाल में अपना स्थानीय आपातकालीन नंबर मिलाएँ।",
   "How often": "कितनी बार", "Daily": "रोज़", "Weekly": "हफ़्ते में", "Custom": "अपनी पसंद",
 });
