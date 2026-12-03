@@ -20,7 +20,7 @@ export default function TabLayout() {
   const bottom = Math.max(insets.bottom, Platform.OS === "ios" ? 20 : 8); // room for the phone's navigation bar / home indicator
   const barHeight = 64 + bottom;
   const { prefs } = useUi();
-  const hideStudy = prefs.simpleMode || prefs.role === "elder";
+  const hideStudy = prefs.simpleMode || prefs.role === "elder" || prefs.role === "worker";
   return (
     <Tabs
       screenListeners={{ tabPress: () => haptic.select() }}

@@ -1,7 +1,7 @@
 // Display settings that change how every screen looks: text size and language. They live here (not in React state) so
 // the shared Text component and the t() helper can read them anywhere; the app remounts its screens when they change.
 
-export type UiPrefs = { role: "parent" | "student" | "elder" | "other" | null; textSize: "normal" | "large"; simpleMode: boolean; language: "en" | "hi"; onboarded: boolean };
+export type UiPrefs = { role: "parent" | "student" | "worker" | "elder" | "other" | null; textSize: "normal" | "large"; simpleMode: boolean; language: "en" | "hi"; onboarded: boolean };
 export const DEFAULT_UI: UiPrefs = { role: null, textSize: "normal", simpleMode: false, language: "en", onboarded: true };
 
 let scale = 1;

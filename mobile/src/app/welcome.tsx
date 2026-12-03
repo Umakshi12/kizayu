@@ -16,6 +16,7 @@ const ROLES: { id: NonNullable<UiPrefs["role"]>; label: string; sub: string; ico
   { id: "elder", label: "A grandparent", sub: "Big buttons, medicines, daily I'm OK", icon: "glasses", color: "#6C63FF" },
   { id: "parent", label: "A parent", sub: "Family, safety, kids' chores and money", icon: "people", color: "#18B26B" },
   { id: "student", label: "A student", sub: "Timetable, assignments, Brain Gym", icon: "school", color: "#F2711C" },
+  { id: "worker", label: "Working professional", sub: "Tasks, meetings, expenses, quick shortcuts", icon: "briefcase", color: "#8A5CF6" },
   { id: "other", label: "A family member", sub: "Show me everything", icon: "home", color: "#0088B8" },
 ];
 const SLIDES: { title: string; text: string; icon: IconName; grad: readonly [string, string, ...string[]] }[] = [

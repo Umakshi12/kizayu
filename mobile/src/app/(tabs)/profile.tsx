@@ -57,6 +57,7 @@ export default function Profile() {
   const account: Row[] = [
     { icon: "notifications", tint: colors.primary, bg: colors.primarySoft, title: "Notifications", href: "/notifications", badge: notifications.data?.unread },
     { icon: "options", tint: colors.muted, bg: colors.greySoft, title: "Notification settings", sub: "Choose what reaches you", href: "/notification-settings" },
+    { icon: "flash", tint: "#F07A2B", bg: colors.orangeSoft, title: t("Shortcuts"), sub: "Back tap for SOS, tasks, tests, expenses", href: "/shortcuts" },
     { icon: "text", tint: colors.primary, bg: colors.primarySoft, title: t("Appearance and language"), sub: t("Text size, language, simple mode"), href: "/appearance" },
     { icon: "lock-closed", tint: colors.text, bg: colors.greySoft, title: "Account & Security", sub: user.hasPassword ? "Password, email, phone" : "Add a password", href: "/account" },
     user.doctorId

@@ -34,7 +34,7 @@ prefsRouter.get("/prefs/ui", wrap(async (req, res) => {
 
 prefsRouter.put("/prefs/ui", wrap(async (req, res) => {
   const b = parse(z.object({
-    role: z.enum(["parent", "student", "elder", "other"]).optional(), textSize: z.enum(["normal", "large"]).optional(),
+    role: z.enum(["parent", "student", "worker", "elder", "other"]).optional(), textSize: z.enum(["normal", "large"]).optional(),
     simpleMode: z.boolean().optional(), language: z.enum(["en", "hi"]).optional(), onboarded: z.boolean().optional(),
   }), req.body);
   res.json(await prisma.user.update({ where: { id: req.userId }, data: b, select: UI_FIELDS }));

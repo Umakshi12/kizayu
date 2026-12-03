@@ -10,7 +10,7 @@ import { Card, Header, Screen, SectionHeader } from "../components/ui";
 import { colors, radius, setThemePref, themePref, type ThemePref } from "../theme";
 
 const ROLES: { id: NonNullable<UiPrefs["role"]>; label: string }[] = [
-  { id: "parent", label: "A parent" }, { id: "student", label: "A student" }, { id: "elder", label: "A grandparent" }, { id: "other", label: "Someone else" },
+  { id: "parent", label: "A parent" }, { id: "student", label: "A student" }, { id: "worker", label: "A working professional" }, { id: "elder", label: "A grandparent" }, { id: "other", label: "Someone else" },
 ];
 
 function Option({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {

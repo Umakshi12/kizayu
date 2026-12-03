@@ -70,7 +70,7 @@ model User {
   recurringExpenses RecurringExpense[]
   okTime        String?  // "HH:MM": daily I'm OK check-in time; null = off
   okLastDate    String?  // last local day they tapped I'm OK
-  role          String?              // parent | student | elder | other, picked during onboarding
+  role          String?              // parent | student | worker | elder | other, picked during onboarding
   textSize      String   @default("normal") // normal | large
   simpleMode    Boolean  @default(false) // big-button home for elders
   language      String   @default("en")     // en | hi

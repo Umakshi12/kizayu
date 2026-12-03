@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { router } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { del, get, patch, post } from "../api";
@@ -190,7 +191,7 @@ export default function StudyTimetable() {
   return (
     <Screen>
       <Header title="Timetable" back
-        right={<IconButton icon="add" label="Add a slot" tint={colors.primary} onPress={() => openSheet(null)} />} />
+        right={<View style={{ flexDirection: "row", gap: 6 }}><IconButton icon="document-text-outline" label="Add a test" tint={colors.primary} onPress={() => router.push("/test-add")} /><IconButton icon="add" label="Add a slot" tint={colors.primary} onPress={() => openSheet(null)} /></View>} />
       {slots.isLoading ? <Loading /> : slots.error ? <ErrorView error={slots.error} onRetry={() => slots.refetch()} /> : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, maxWidth: 560, width: "100%", alignSelf: "center" }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 4 }}>
