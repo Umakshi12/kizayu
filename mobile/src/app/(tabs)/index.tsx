@@ -14,6 +14,7 @@ import { SosBanner } from "../../components/SosBanner";
 import { HomeMemories } from "../../components/Memories";
 import { ChatsPreview, ImOkStrip, NextCard, QuickTiles } from "../../components/HomeDash";
 import { SimpleHome } from "../../components/SimpleHome";
+import { Logo } from "../../components/Logo";
 import { useUi } from "../../uiPrefs";
 import { t } from "../../ui";
 import { haptic } from "../../haptics";
@@ -215,12 +216,13 @@ export default function Home() {
         <Pressable onPress={() => router.navigate("/profile")} accessibilityLabel="Your profile">
           <Avatar uri={user?.avatarUrl} name={user?.name} size={46} />
         </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "500" }}>{greeting()},</Text>
-          <Text style={{ fontSize: 22, fontWeight: "800", letterSpacing: -0.4 }} numberOfLines={1}>{first}</Text>
-        </View>
+        <View style={{ flex: 1, alignItems: "center" }}><Logo tile size={40} /></View>
         <IconButton icon="search" label="Search" onPress={() => router.push("/search")} />
         <IconButton icon="notifications-outline" label={n.data?.unread ? `Notifications, ${n.data.unread} unread` : "Notifications"} badge={n.data?.unread} onPress={() => router.push("/notifications")} />
+      </View>
+      <View style={{ paddingHorizontal: 18, paddingBottom: 6 }}>
+        <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "500" }}>{greeting()},</Text>
+        <Text style={{ fontSize: 24, fontWeight: "800", letterSpacing: -0.4 }} numberOfLines={1}>{first}</Text>
       </View>
       {feed.isLoading ? <Loading /> : feed.error ? <ErrorView error={feed.error} onRetry={() => feed.refetch()} /> : (
         <FlatList

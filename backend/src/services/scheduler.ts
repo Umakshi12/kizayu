@@ -8,7 +8,7 @@ import { runAssignmentReminders } from "../routes/study";
 import { runCalendarSync, runMeetingAlerts, runReminderCalls } from "../routes/meetings";
 import { runRecurringExpenses } from "../routes/expenses";
 import { runOkCheckins } from "../routes/okcheck";
-import { addDays } from "../routes/habits";
+import { addDays, dueOn } from "../routes/habits";
 
 // Background jobs. Every job takes an injectable `now` and claims its work with an atomic updateMany,
 // so running twice (or on two servers) never sends the same notification twice.
@@ -66,7 +66,7 @@ export async function runEveningNudges(now = new Date()) {
     const tasks = await prisma.task.findMany({ where: { userId: u.id }, select: { doneDate: true, doneCount: true, targetCount: true } });
     const openTasks = tasks.filter(t => !(t.doneDate === today && t.doneCount >= t.targetCount)).length;
     const habits = await prisma.habit.findMany({ where: { userId: u.id, archived: false }, include: { logs: { where: { date: today }, select: { count: true } } } });
-    const openHabits = habits.filter(h => (h.logs[0]?.count ?? 0) < h.target).length;
+    const openHabits = habits.filter(h => dueOn(h.days, today) && (h.logs[0]?.count ?? 0) < h.target).length;
     // A brain streak that would break tonight (played yesterday, not yet today).
     const brainDays = (await prisma.brainResult.findMany({ where: { userId: u.id, date: { gte: addDays(today, -1) } }, select: { date: true } })).map(r => r.date);
     const brainAtRisk = brainDays.includes(addDays(today, -1)) && !brainDays.includes(today);

@@ -80,7 +80,9 @@ export function RemindersBridge() {
   }
   for (const h of habits.data ?? []) {
     const t = parseClock(h.remindAt);
-    if (t) list.push({ id: `habit-${h.id}`, title: h.title, body: "Your daily habit", ...t });
+    if (!t) continue;
+    if (!h.days || h.days === "0123456") list.push({ id: `habit-${h.id}`, title: h.title, body: "Your daily habit", ...t });
+    else for (const wd of h.days) list.push({ id: `habit-${h.id}-${wd}`, title: h.title, body: "Your habit for today", weekday: Number(wd), ...t });
   }
   // Timetable: a heads-up 10 minutes before each study slot (weekly slots repeat, one-off slots fire once).
   for (const s of slots.data ?? []) {

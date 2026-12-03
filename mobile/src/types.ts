@@ -92,7 +92,7 @@ export interface LeaderRow { user: PublicUser; count: number; distanceM: number;
 // ---- family hub
 export interface HabitDay { date: string; count: number; done: boolean }
 export interface Habit {
-  id: string; title: string; icon: string; target: number; remindAt: string | null;
+  id: string; title: string; icon: string; target: number; remindAt: string | null; days: string; dueToday: boolean;
   todayCount: number; doneToday: boolean; streak: number; best: number; last7: HabitDay[];
 }
 export interface CheckIn { id: string; dueAt: string; note: string | null; status: "active" | "safe" | "alerted"; createdAt: string }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { circleIdsOf, parse, wrap } from "../util";
 import { localMinutes, parseHHMM } from "../services/time";
-import { addDays, streakOf } from "./habits";
+import { addDays, dueOn, streakOf } from "./habits";
 import { nextOccurrence } from "./events";
 
 export const homeRouter = Router();
@@ -71,7 +71,7 @@ homeRouter.get("/home/today", wrap(async (req, res) => {
     counts: {
       tasksTotal: tasks.length,
       tasksOpen: tasks.filter(t => !(t.doneDate === today && t.doneCount >= t.targetCount)).length,
-      habitsOpen: habits.filter(h => (h.logs[0]?.count ?? 0) < h.target).length, habitsTotal: habits.length,
+      habitsOpen: habits.filter(h => dueOn(h.days, today) && (h.logs[0]?.count ?? 0) < h.target).length, habitsTotal: habits.filter(h => dueOn(h.days, today)).length,
       brainStreak: streakOf(days, 1, today), brainPlayed: days.some(d => d.date === today),
     },
   });

@@ -75,3 +75,28 @@ const HI: Record<string, string> = {
   "Appointment": "अपॉइंटमेंट", "Birthday": "जन्मदिन", "Anniversary": "सालगिरह", "Online meeting": "ऑनलाइन मीटिंग", "Safe walk is on": "सुरक्षित सफ़र चालू है",
   "Tap I'm safe when you arrive": "पहुँचने पर \"मैं सुरक्षित हूँ\" दबाएँ",
 };
+
+Object.assign(HI, {
+  // roles and onboarding
+  "A working professional": "कामकाजी व्यक्ति के रूप में", "Working professional": "कामकाजी व्यक्ति",
+  "Tasks, meetings, expenses, quick shortcuts": "काम, मीटिंग, खर्चे और तेज़ शॉर्टकट",
+  "Big buttons, medicines, daily I'm OK": "बड़े बटन, दवाइयाँ, रोज़ \"मैं ठीक हूँ\"",
+  "Family, safety, kids' chores and money": "परिवार, सुरक्षा, बच्चों के काम और पैसे",
+  "Timetable, assignments, Brain Gym": "टाइमटेबल, असाइनमेंट, ब्रेन जिम", "Show me everything": "मुझे सब कुछ दिखाओ", "A family member": "परिवार के सदस्य के रूप में",
+  // care
+  "Family Care": "पारिवारिक देखभाल", "SOS": "एसओएस", "Safe walk": "सुरक्षित सैर", "Location": "लोकेशन", "Doctor": "डॉक्टर",
+  // shortcuts
+  "Shortcuts": "शॉर्टकट", "Double tap the back of your phone": "फ़ोन के पीछे दो बार टैप करें", "For you": "आपके लिए", "Copy link": "लिंक कॉपी करें", "Copied": "कॉपी हो गया",
+  "Share": "शेयर करें", "Try it": "आज़माएँ", "Set it up on your phone": "अपने फ़ोन में सेट करें", "Add an expense": "खर्चा जोड़ें", "Add a task": "काम जोड़ें", "Add a test": "टेस्ट जोड़ें",
+
+  "Starts a 5 second countdown you can cancel, then alerts your family": "5 सेकंड की उलटी गिनती शुरू होती है जिसे आप रोक सकते हैं, फिर परिवार को सूचना जाती है",
+  "Jot down something to do, with an optional reminder time": "कोई काम लिखें, चाहें तो याद दिलाने का समय भी जोड़ें",
+  "Put an exam or test on your timetable in seconds": "परीक्षा या टेस्ट को सेकंडों में अपने टाइमटेबल में जोड़ें",
+  "Amount, category and name in two taps": "रकम, श्रेणी और नाम, बस दो टैप में",
+  // task and test
+  "What needs doing?": "क्या करना है?", "Time (optional)": "समय (ज़रूरी नहीं)", "Save task": "काम सेव करें", "Save and add another": "सेव करें और एक और जोड़ें",
+  "We'll remind you daily at this time": "हम रोज़ इसी समय याद दिलाएँगे", "Use a time like 5:00 PM": "5:00 PM जैसा समय लिखें", "Add a time to get a daily reminder": "रोज़ याद दिलाने के लिए समय जोड़ें",
+  "Which test?": "कौन सा टेस्ट?", "Subject (optional)": "विषय (ज़रूरी नहीं)", "Date": "तारीख़", "Or type a date": "या तारीख़ लिखें", "Start time": "शुरू होने का समय", "How long?": "कितनी देर?", "Save test": "टेस्ट सेव करें", "Tomorrow": "कल",
+  // habits
+  "How often": "कितनी बार", "Daily": "रोज़", "Weekly": "हफ़्ते में", "Custom": "अपनी पसंद",
+});

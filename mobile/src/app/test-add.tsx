@@ -62,33 +62,33 @@ export default function TestAdd() {
       <Header title={t("Add a test")} back />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, maxWidth: 560, width: "100%", alignSelf: "center" }}>
-          <Field label="Which test?" value={title} onChangeText={setTitle} autoFocus autoCapitalize="sentences" placeholder="Maths unit test" returnKeyType="done" />
+          <Field label={t("Which test?")} value={title} onChangeText={setTitle} autoFocus autoCapitalize="sentences" placeholder="Maths unit test" returnKeyType="done" />
           {!!subjects.data?.length && (
             <>
-              <SectionHeader title="Subject (optional)" />
+              <SectionHeader title={t("Subject (optional)")} />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
                 {subjects.data.map(s => <Pill key={s.id} label={s.name} active={subjectId === s.id} onPress={() => setSubjectId(subjectId === s.id ? null : s.id)} />)}
               </View>
             </>
           )}
-          <SectionHeader title="Date" />
+          <SectionHeader title={t("Date")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
             {[1, 2, 3, 4, 5, 6, 7].map(n => {
               const d = inDays(n);
-              return <Pill key={n} label={n === 1 ? "Tomorrow" : `${DAY_SHORT[d.getDay()]} ${d.getDate()}`} active={date === ymd(d)} onPress={() => setDate(ymd(d))} />;
+              return <Pill key={n} label={n === 1 ? t("Tomorrow") : `${DAY_SHORT[d.getDay()]} ${d.getDate()}`} active={date === ymd(d)} onPress={() => setDate(ymd(d))} />;
             })}
           </View>
-          <Field label="Or type a date" value={date} onChangeText={setDate} placeholder="2026-12-20" autoCapitalize="none"
+          <Field label={t("Or type a date")} value={date} onChangeText={setDate} placeholder="2026-12-20" autoCapitalize="none"
             hint={!dateOk ? "Use a future date like 2026-12-20" : undefined} />
-          <Field label="Start time" value={time} onChangeText={setTime} placeholder="10:00 AM" hint={!clock ? "Use a time like 10:00 AM" : undefined} />
-          <SectionHeader title="How long?" />
+          <Field label={t("Start time")} value={time} onChangeText={setTime} placeholder="10:00 AM" hint={!clock ? "Use a time like 10:00 AM" : undefined} />
+          <SectionHeader title={t("How long?")} />
           <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
             {DURATIONS.map(d => <Pill key={d.min} label={d.label} active={minutes === d.min} onPress={() => setMinutes(d.min)} />)}
           </View>
           {!!saved && <Text style={{ color: colors.success, fontWeight: "700", marginBottom: 10 }}>{saved}</Text>}
-          <Button title="Save test" icon="checkmark" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(false)} />
+          <Button title={t("Save test")} icon="checkmark" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(false)} />
           <View style={{ height: 10 }} />
-          <Button title="Save and add another" variant="soft" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(true)} />
+          <Button title={t("Save and add another")} variant="soft" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(true)} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

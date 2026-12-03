@@ -21,6 +21,11 @@ const EVENT_ICON: Record<string, { name: IconName; color: string; bg: string }> 
   alert: { name: "warning", color: colors.warn, bg: colors.warnSoft },
 };
 
+const QUICK: { label: string; icon: IconName; href: string; warn?: boolean }[] = [
+  { label: "SOS", icon: "alert", href: "/sos", warn: true }, { label: "Safe walk", icon: "timer", href: "/checkin" },
+  { label: "Location", icon: "location", href: "/safety" }, { label: "Doctor", icon: "medical", href: "/doctor" },
+];
+
 type Tool = { label: string; caption: string; icon: IconName; href: string; grad: readonly [string, string, ...string[]] };
 const SECTIONS: { title: string; tools: Tool[] }[] = [
   { title: "Health and safety", tools: [
@@ -76,7 +81,7 @@ export default function Care() {
 
   return (
     <Screen tab>
-      <Header title="Family Pulse" subtitle={circle ? circle.name : undefined}
+      <Header title={t("Family Care")} subtitle={circle ? circle.name : undefined}
         right={circleId ? <Pressable onPress={() => router.push(`/chat/${circleId}`)} accessibilityLabel="Open family chat"
           style={{ width: 42, height: 42, borderRadius: 21, overflow: "hidden" }}><IconTile icon="chatbubbles" gradient={gradients.primary} size={42} /></Pressable> : undefined} />
       {circles.isLoading ? <Loading /> : circles.error ? <ErrorView error={circles.error} onRetry={() => circles.refetch()} /> : (
@@ -101,17 +106,17 @@ export default function Care() {
             </View>
           </GradientCard>
 
-          <Pressable onPress={() => { haptic.warning(); router.push("/sos"); }} accessibilityRole="button" accessibilityLabel="Emergency SOS"
-            style={({ pressed }) => ({ marginTop: 14, flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: radius.lg, backgroundColor: colors.dangerSoft, borderWidth: 1.5, borderColor: colors.danger, opacity: pressed ? 0.85 : 1 })}>
-            <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name="alert" size={26} color="#fff" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "800", fontSize: 16, color: colors.danger }}>Emergency SOS</Text>
-              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>Alert family, share live location, video and audio</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.danger} />
-          </Pressable>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 16 }}>
+            {QUICK.map(q => (
+              <Pressable key={q.label} onPress={() => { q.warn ? haptic.warning() : haptic.tap(); router.push(q.href as never); }} accessibilityRole="button" accessibilityLabel={q.label}
+                style={({ pressed }) => ({ alignItems: "center", width: "23%", opacity: pressed ? 0.85 : 1 })}>
+                <View style={{ width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center", backgroundColor: q.warn ? colors.danger : colors.primarySoft }}>
+                  <Ionicons name={q.icon} size={28} color={q.warn ? "#fff" : colors.primary} />
+                </View>
+                <Text style={{ fontWeight: "700", fontSize: 12, marginTop: 6, textAlign: "center", color: q.warn ? colors.danger : colors.text }} numberOfLines={1}>{t(q.label)}</Text>
+              </Pressable>
+            ))}
+          </View>
 
           {circleId && <OkFamilyCard circleId={circleId} />}
 

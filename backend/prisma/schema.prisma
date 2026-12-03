@@ -532,6 +532,7 @@ model Habit {
   icon      String   @default("star")
   target    Int      @default(1)  // times per day
   remindAt  String?  // "HH:MM" local; the app schedules a daily phone reminder
+  days      String   @default("0123456") // weekdays it is due, 0 = Sunday .. 6; all seven = daily
   archived  Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -729,6 +729,15 @@ async function main() {
   const hp = await call("PATCH", `/habits/${h1.data.id}`, t, { title: "Water", remindAt: null });
   check("edit a habit and clear its reminder", hp.data.title === "Water" && hp.data.remindAt === null, hp.data);
   check("habit list shows it", (await call("GET", "/habits", t)).data.length === 1);
+  const wdOf = (n: number) => new Date(Date.parse(dayShift(n) + "T00:00:00Z")).getUTCDay();
+  check("a habit's days must be valid", (await call("POST", "/habits", t, { title: "x", days: "9" })).status === 400 && (await call("POST", "/habits", t, { title: "x", days: "00" })).status === 400);
+  const hWeekly = await call("POST", "/habits", t, { title: "Weekly call", days: String(wdOf(-1)) });
+  check("a weekly habit is due only on its day", hWeekly.status === 201 && hWeekly.data.days === String(wdOf(-1)) && hWeekly.data.dueToday === false, hWeekly.data);
+  const hWeeklyY = await call("POST", `/habits/${hWeekly.data.id}/check`, t, { date: dayShift(-1) });
+  check("days off don't break a weekly streak", hWeeklyY.data.streak === 1 && hWeeklyY.data.best === 1, hWeeklyY.data);
+  const hWeeklyP = await call("PATCH", `/habits/${hWeekly.data.id}`, t, { days: "0123456" });
+  check("a habit can switch back to daily", hWeeklyP.data.days === "0123456" && hWeeklyP.data.dueToday === true, hWeeklyP.data);
+  await call("PATCH", `/habits/${hWeekly.data.id}`, t, { archived: true });
   for (let i = 0; i < 11; i++) await call("POST", "/habits", t, { title: "H" + i });
   check("habits are capped at 12", (await call("POST", "/habits", t, { title: "one too many" })).status === 400);
   const arch = await call("PATCH", `/habits/${h1.data.id}`, t, { archived: true });

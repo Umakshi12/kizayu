@@ -44,16 +44,16 @@ export default function TaskAdd() {
       <Header title={t("Add a task")} back />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, maxWidth: 560, width: "100%", alignSelf: "center" }}>
-          <Field label="What needs doing?" value={title} onChangeText={setTitle} autoFocus autoCapitalize="sentences" placeholder="Send the invoice" returnKeyType="done" />
+          <Field label={t("What needs doing?")} value={title} onChangeText={setTitle} autoFocus autoCapitalize="sentences" placeholder="Send the invoice" returnKeyType="done" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-            {QUICK.map(q => <Pill key={q} label={q} onPress={() => setTitle(q)} />)}
+            {QUICK.map(q => <Pill key={q} label={t(q)} onPress={() => setTitle(q)} />)}
           </View>
-          <Field label="Time (optional)" value={time} onChangeText={setTime} placeholder="5:00 PM"
-            hint={time ? (timeOk ? "We'll remind you daily at this time" : "Use a time like 5:00 PM") : "Add a time to get a daily reminder"} />
+          <Field label={t("Time (optional)")} value={time} onChangeText={setTime} placeholder="5:00 PM"
+            hint={time ? (timeOk ? t("We'll remind you daily at this time") : t("Use a time like 5:00 PM")) : t("Add a time to get a daily reminder")} />
           {!!saved && <Text style={{ color: colors.success, fontWeight: "700", marginBottom: 10 }}>{saved}</Text>}
-          <Button title="Save task" icon="checkmark" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(false)} />
+          <Button title={t("Save task")} icon="checkmark" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(false)} />
           <View style={{ height: 10 }} />
-          <Button title="Save and add another" variant="soft" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(true)} />
+          <Button title={t("Save and add another")} variant="soft" disabled={!valid} loading={save.isPending} onPress={() => save.mutate(true)} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

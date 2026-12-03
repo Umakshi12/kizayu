@@ -6,11 +6,19 @@ import { del, get, patch, post } from "../api";
 import { showAlert, showError } from "../alert";
 import { haptic } from "../haptics";
 import { parseClock, toHHMM } from "../reminders";
+import { t } from "../ui";
 import { colors, radius } from "../theme";
 import type { Habit } from "../types";
 import { Backdrop } from "./Sheets";
 import { Text } from "./Text";
 import { Button, Card, Empty, Field, IconName, IconTile, Loading, SectionHeader } from "./ui";
+
+type Freq = "daily" | "weekly" | "custom";
+const ALL = [0, 1, 2, 3, 4, 5, 6];
+const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** "Daily", "Mon", or "Mon, Wed, Fri" */
+export const daysLabel = (days: string) => days.length === 7 ? "Daily" : [...days].map(Number).sort((a, b) => (a || 7) - (b || 7)).map(d => DAY_NAMES[d]).join(", ");
 
 export const HABIT_ICONS: IconName[] = ["star", "water", "walk", "book", "bed", "fitness", "heart", "leaf", "nutrition", "medkit", "sunny", "musical-notes"];
 const SUGGESTIONS: { title: string; icon: IconName; target?: number; color: string }[] = [
@@ -24,17 +32,32 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
   const [icon, setIcon] = useState<IconName>("star");
   const [target, setTarget] = useState(1);
   const [remind, setRemind] = useState("");
+  const [freq, setFreq] = useState<Freq>("daily");
+  const [days, setDays] = useState<number[]>(ALL);
   useEffect(() => {
     if (!visible) return;
     setTitle(habit?.title ?? ""); setIcon((habit?.icon as IconName) ?? "star"); setTarget(habit?.target ?? 1); setRemind(habit?.remindAt ?? "");
+    const d = habit ? [...(habit.days ?? "0123456")].map(Number) : ALL;
+    setDays(d); setFreq(d.length === 7 ? "daily" : d.length === 1 ? "weekly" : "custom");
   }, [visible, habit]);
+  const pickFreq = (f: Freq) => {
+    haptic.select(); setFreq(f);
+    if (f === "daily") setDays(ALL);
+    else if (f === "weekly") setDays([days.length === 7 ? new Date().getDay() : days[0]]);
+    else if (days.length === 7) setDays([1, 2, 3, 4, 5]);
+  };
+  const toggleDay = (d: number) => {
+    haptic.select();
+    if (freq === "weekly") setDays([d]);
+    else setDays(days.includes(d) ? (days.length > 1 ? days.filter(x => x !== d) : days) : [...days, d]);
+  };
 
   const clock = remind.trim() ? parseClock(remind) : null;
   const badTime = !!remind.trim() && !clock;
   const done = () => { qc.invalidateQueries({ queryKey: ["habits"] }); onClose(); };
   const save = useMutation({
     mutationFn: () => {
-      const body = { title: title.trim(), icon, target, remindAt: clock ? toHHMM(clock) : null };
+      const body = { title: title.trim(), icon, target, remindAt: clock ? toHHMM(clock) : null, days: [...days].sort().join("") };
       return habit ? patch(`/habits/${habit.id}`, body) : post("/habits", { ...body, remindAt: body.remindAt ?? undefined });
     },
     onSuccess: () => { haptic.success(); done(); }, onError: e => showError("Couldn't save habit", e),
@@ -73,6 +96,31 @@ function HabitSheet({ habit, visible, onClose }: { habit: Habit | null; visible:
           </Pressable>
         ))}
       </View>
+      <Text style={{ fontWeight: "700", marginBottom: 8 }}>{t("How often")}</Text>
+      <View style={{ flexDirection: "row", backgroundColor: colors.primaryTint, borderRadius: radius.pill, padding: 4, marginBottom: 10 }}>
+        {(["daily", "weekly", "custom"] as Freq[]).map(f => (
+          <Pressable key={f} onPress={() => pickFreq(f)} accessibilityRole="tab" accessibilityState={{ selected: freq === f }}
+            style={{ flex: 1, paddingVertical: 9, alignItems: "center", borderRadius: radius.pill, backgroundColor: freq === f ? colors.card : "transparent" }}>
+            <Text style={{ fontWeight: "700", color: freq === f ? colors.primary : colors.muted }}>{t(f === "daily" ? "Daily" : f === "weekly" ? "Weekly" : "Custom")}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {freq !== "daily" && (
+        <View style={{ marginBottom: 14 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            {WEEK.map(d => {
+              const on = days.includes(d);
+              return (
+                <Pressable key={d} onPress={() => toggleDay(d)} accessibilityRole="button" accessibilityLabel={DAY_NAMES[d]} accessibilityState={{ selected: on }}
+                  style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.primary : colors.card, borderWidth: 2, borderColor: on ? colors.primary : colors.border }}>
+                  <Text style={{ fontWeight: "800", color: on ? "#fff" : colors.muted }}>{DAY_NAMES[d][0]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>{freq === "weekly" ? "Once a week, on the day you pick" : "Tap the days this habit is due"}</Text>
+        </View>
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 14 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: "700" }}>Times per day</Text>
@@ -114,8 +162,9 @@ function HabitRow({ h, onEdit }: { h: Habit; onEdit: () => void }) {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 }}>
               <Ionicons name="flame" size={14} color={h.streak ? colors.warn : colors.faint} />
               <Text style={{ color: h.streak ? colors.warnText : colors.muted, fontSize: 12, fontWeight: "600" }}>
-                {h.streak ? `${h.streak} day${h.streak > 1 ? "s" : ""} in a row` : "Start your streak today"}
+                {h.streak ? `${h.streak} ${(h.days ?? "0123456").length === 7 ? "day" : "time"}${h.streak > 1 ? "s" : ""} in a row` : "Start your streak today"}
               </Text>
+              {(h.days ?? "0123456").length < 7 && <Text style={{ color: colors.muted, fontSize: 12 }}>· {daysLabel(h.days)}</Text>}
             </View>
           </View>
         </Pressable>
@@ -142,7 +191,7 @@ export function HabitsSection() {
   const habits = useQuery({ queryKey: ["habits"], queryFn: () => get<Habit[]>("/habits") });
   const [editing, setEditing] = useState<Habit | null>(null);
   const [open, setOpen] = useState(false);
-  const left = (habits.data ?? []).filter(h => !h.doneToday).length;
+  const left = (habits.data ?? []).filter(h => h.dueToday !== false && !h.doneToday).length;
   const edit = (h: Habit | null) => { setEditing(h); setOpen(true); };
   return (
     <>

@@ -9,6 +9,8 @@ import { useAuth } from "../auth";
 import { useUi } from "../uiPrefs";
 import { applyUi, t, type UiPrefs } from "../ui";
 import { Text } from "../components/Text";
+import { LinearGradient } from "expo-linear-gradient";
+import { Logo } from "../components/Logo";
 import { Button, IconName, IconTile, Screen } from "../components/ui";
 import { colors, gradients, radius } from "../theme";
 
@@ -26,19 +28,43 @@ const SLIDES: { title: string; text: string; icon: IconName; grad: readonly [str
 ];
 
 /** Two-across role card with a large icon, like the "Who is using Kizayu?" mockup. */
-function RoleCard({ on, title, sub, icon, color, onPress }: { on: boolean; title: string; sub: string; icon: IconName; color: string; onPress: () => void }) {
+function RoleCard({ on, title, sub, icon, color, onPress, wide }: { on: boolean; title: string; sub: string; icon: IconName; color: string; onPress: () => void; wide?: boolean }) {
   return (
     <Pressable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={title}
-      style={{ width: "48%", borderRadius: radius.xl, borderWidth: 2.5, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primaryTint : colors.card, overflow: "hidden", marginBottom: 14 }}>
-      <View style={{ height: 112, alignItems: "center", justifyContent: "center", backgroundColor: `${color}1F` }}>
-        <Ionicons name={icon} size={56} color={color} />
+      style={{ width: wide ? "100%" : "48%", borderRadius: radius.xl, borderWidth: 2.5, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primaryTint : colors.card, overflow: "hidden", marginBottom: 14 }}>
+      <LinearGradient colors={[`${color}33`, `${color}0D`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: wide ? 92 : 112, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        <View style={{ position: "absolute", top: -26, left: -20, width: 90, height: 90, borderRadius: 45, backgroundColor: `${color}22` }} />
+        <View style={{ position: "absolute", bottom: -34, right: -10, width: 110, height: 110, borderRadius: 55, backgroundColor: `${color}1A` }} />
+        <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", shadowColor: color, shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}>
+          <Ionicons name={icon} size={36} color={color} />
+        </View>
         {on && <View style={{ position: "absolute", top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}><Ionicons name="checkmark" size={16} color="#fff" /></View>}
-      </View>
+      </LinearGradient>
       <View style={{ padding: 12 }}>
         <Text style={{ fontWeight: "800", fontSize: 15 }}>{title}</Text>
         <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }} numberOfLines={2}>{sub}</Text>
       </View>
     </Pressable>
+  );
+}
+
+/** Welcome picture: the Kizayu mark with the things it keeps close floating around it. */
+function Illustration() {
+  const bubble = (icon: IconName, color: string, style: object) => (
+    <View style={[{ position: "absolute", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 }, style]}>
+      <Ionicons name={icon} size={26} color={color} />
+    </View>
+  );
+  return (
+    <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ height: 200, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", overflow: "hidden" }} accessibilityElementsHidden importantForAccessibility="no">
+      <View style={{ position: "absolute", width: 260, height: 260, borderRadius: 130, backgroundColor: "rgba(255,255,255,0.08)" }} />
+      <View style={{ position: "absolute", width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.10)" }} />
+      <Logo tile size={88} />
+      {bubble("people", "#18B26B", { top: 22, left: 28 })}
+      {bubble("shield-checkmark", "#E5484D", { top: 30, right: 30 })}
+      {bubble("heart", "#E0559A", { bottom: 24, left: 46 })}
+      {bubble("school", "#F2711C", { bottom: 30, right: 44 })}
+    </LinearGradient>
   );
 }
 
@@ -91,6 +117,7 @@ export default function Welcome() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 30, maxWidth: 560, width: "100%", alignSelf: "center", flexGrow: 1 }}>
         {step === 0 && (
           <View style={{ gap: 18 }}>
+            <Illustration />
             <Text style={{ fontSize: 28, fontWeight: "800", letterSpacing: -0.5 }}>{t("Welcome to Kizayu")}{user ? `, ${user.name.split(" ")[0]}` : ""}</Text>
             {SLIDES.map(s => (
               <View key={s.title} style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
@@ -115,7 +142,7 @@ export default function Welcome() {
             <Text style={{ fontSize: 26, fontWeight: "800" }}>{t("Who is using Kizayu?")}</Text>
             <Text style={{ color: colors.muted, marginTop: 6, marginBottom: 16 }}>{t("We'll show what matters to you first. You can change this later.")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
-              {ROLES.map(r => <RoleCard key={r.id} on={role === r.id} title={t(r.label)} sub={r.sub} icon={r.icon} color={r.color} onPress={() => pickRole(r.id)} />)}
+              {ROLES.map((r, i) => <RoleCard key={r.id} wide={ROLES.length % 2 === 1 && i === ROLES.length - 1} on={role === r.id} title={t(r.label)} sub={t(r.sub)} icon={r.icon} color={r.color} onPress={() => pickRole(r.id)} />)}
             </View>
           </View>
         )}

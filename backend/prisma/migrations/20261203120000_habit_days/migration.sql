@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Habit" ADD COLUMN "days" TEXT NOT NULL DEFAULT '0123456';

@@ -39,9 +39,9 @@ function ShortcutCard({ s, mine }: { s: Shortcut; mine: boolean }) {
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text style={{ fontWeight: "800", fontSize: 16 }}>{t(s.title)}</Text>
-            {mine && <Chip label="For you" small />}
+            {mine && <Chip label={t("For you")} small />}
           </View>
-          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{s.sub}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{t(s.sub)}</Text>
         </View>
       </View>
       <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel={`Copy the ${s.title} link`}
@@ -49,9 +49,9 @@ function ShortcutCard({ s, mine }: { s: Shortcut; mine: boolean }) {
         <Text selectable style={{ color: colors.primaryDark, fontWeight: "700" }}>{s.link}</Text>
       </Pressable>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button title={copied ? "Copied" : "Copy link"} icon={copied ? "checkmark" : "copy"} variant="soft" onPress={copy} style={{ flex: 1 }} />
-        <Button title="Share" icon="share-outline" variant="soft" onPress={() => Share.share({ message: s.link })} style={{ flex: 1 }} />
-        <Button title="Try it" icon="play" onPress={() => router.push(s.route as never)} style={{ flex: 1 }} />
+        <Button title={copied ? t("Copied") : t("Copy link")} icon={copied ? "checkmark" : "copy"} variant="soft" onPress={copy} style={{ flex: 1 }} />
+        <Button title={t("Share")} icon="share-outline" variant="soft" onPress={() => Share.share({ message: s.link })} style={{ flex: 1 }} />
+        <Button title={t("Try it")} icon="play" onPress={() => router.push(s.route as never)} style={{ flex: 1 }} />
       </View>
     </Card>
   );
@@ -65,13 +65,13 @@ export default function Shortcuts() {
   const list = [...SHORTCUTS].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   return (
     <Screen>
-      <Header title={t("Shortcuts")} subtitle="Double tap the back of your phone" back />
+      <Header title={t("Shortcuts")} subtitle={t("Double tap the back of your phone")} back />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, maxWidth: 560, width: "100%", alignSelf: "center" }}>
         <Text style={{ color: colors.muted, marginBottom: 14, lineHeight: 20 }}>
           Kizayu can't listen for a back tap by itself. Your phone does that, and opens one of these links. Set it up once and one double tap opens the screen you want.
         </Text>
         {list.map(s => <ShortcutCard key={s.id} s={s} mine={s.roles.includes(role) && s.id !== "sos" ? true : s.id === "sos"} />)}
-        <SectionHeader title="Set it up on your phone" />
+        <SectionHeader title={t("Set it up on your phone")} />
         <Card style={{ gap: 10 }}>
           {STEPS.map((x, i) => (
             <View key={i} style={{ flexDirection: "row", gap: 10 }}>

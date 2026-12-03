@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import * as Linking from "expo-linking";
 import { useFonts } from "expo-font";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,8 +27,18 @@ const FONT_FILES = {
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } });
 
+/** Links a phone shortcut may open (kizayu://sos and friends). */
+const SHORTCUT_LINK = /^[a-z][a-z0-9+.-]*:\/\/\/?(sos|task-add|test-add|expense-add|shortcuts)\/?(\?.*)?$/i;
+
 function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { user, loading } = useAuth();
+  // A shortcut tapped while signed out lands on sign-in. Remember it and open it once they're in.
+  const url = Linking.useURL();
+  const pendingLink = useRef<string | null>(null);
+  useEffect(() => {
+    const m = url && !loading && !user ? SHORTCUT_LINK.exec(url) : null;
+    if (m) pendingLink.current = m[1].toLowerCase();
+  }, [url, user, loading]);
   const ready = fontsReady && !loading;
   useEffect(() => { if (ready) void SplashScreen.hideAsync().catch(() => undefined); }, [ready]);
   // Last line of defence: never leave the logo screen up for more than 20 seconds.
@@ -39,6 +50,12 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const [fallOn, setFallOn] = useState(isFallWatchOn());
   useEffect(() => { fallListeners.add(setFallOn); return () => { fallListeners.delete(setFallOn); }; }, []);
   useEffect(() => { if (ready && user && loaded && !prefs.onboarded) router.replace("/welcome"); }, [ready, user?.id, loaded, prefs.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (ready && user && loaded && prefs.onboarded && pendingLink.current) {
+      const to = pendingLink.current; pendingLink.current = null;
+      setTimeout(() => router.push(`/${to}` as never), 400);
+    }
+  }, [ready, user?.id, loaded, prefs.onboarded]);
   if (!ready && !(gaveUp && fontsReady)) return null; // the splash screen stays up until fonts and the session are ready
   return (
     <>
