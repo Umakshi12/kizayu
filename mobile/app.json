@@ -31,7 +31,10 @@
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT"
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_DISTANCE",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED"
       ]
     },
     "web": {
@@ -104,7 +107,10 @@
           ]
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      ["expo-build-properties", { "android": { "minSdkVersion": 26 } }],
+      "react-native-health-connect",
+      "./plugins/withHealthConnectDelegate.js"
     ],
     "scheme": "kizayu",
     "description": "Kizayu keeps families close: share moments, look after each other's health, plan the day together and stay safe.",

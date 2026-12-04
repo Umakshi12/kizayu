@@ -213,6 +213,23 @@ export default function MyDay() {
 
         <HabitsCard />
 
+        <View style={{ marginBottom: 12 }}>
+          <Text style={{ fontSize: 18, fontWeight: "800", marginBottom: 10 }}>{t("Tools for you")}</Text>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            {([
+              ...(prefs.role === "student" ? [{ label: "Study Buddy", icon: "school" as IconName, tint: "#6C4DE6", bg: "#EEE9FF", href: "/buddy" }] : [{ label: "Ask Buddy", icon: "sparkles" as IconName, tint: "#6C4DE6", bg: "#EEE9FF", href: "/buddy" }]),
+              { label: "Mind games", icon: "extension-puzzle" as IconName, tint: "#E0881A", bg: "#FFF1DC", href: "/brain" },
+              { label: "Money", icon: "wallet" as IconName, tint: "#18B26B", bg: "#E4F6EC", href: "/expenses" },
+            ]).map(x => (
+              <Pressable key={x.label} onPress={() => { haptic.tap(); router.push(x.href as never); }} accessibilityRole="button" accessibilityLabel={t(x.label)}
+                style={({ pressed }) => ({ flex: 1, alignItems: "center", paddingVertical: 16, borderRadius: radius.xl, backgroundColor: x.bg, opacity: pressed ? 0.7 : 1 })}>
+                <Ionicons name={x.icon} size={28} color={x.tint} />
+                <Text style={{ fontWeight: "700", fontSize: 13, marginTop: 6 }}>{t(x.label)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
         {prefs.role === "student" && (
           <Card style={{ ...card, backgroundColor: "#F1EDFF" }} onPress={() => router.push("/study")}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 }}>

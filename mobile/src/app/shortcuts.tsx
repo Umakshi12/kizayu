@@ -17,12 +17,15 @@ const SHORTCUTS: Shortcut[] = [
   { id: "task", title: "Add a task", sub: "Jot down something to do, with an optional reminder time", icon: "checkbox", link: "kizayu://task-add", route: "/task-add", roles: ["worker", "parent", "other"], grad: gradients.primary },
   { id: "test", title: "Add a test", sub: "Put an exam or test on your timetable in seconds", icon: "school", link: "kizayu://test-add", route: "/test-add", roles: ["student", "other"], grad: gradients.success },
   { id: "expense", title: "Add an expense", sub: "Amount, category and name in two taps", icon: "add-circle", link: "kizayu://expense-add", route: "/expense-add", roles: ["worker", "parent", "student", "other", "elder"], grad: gradients.success },
+  { id: "food", title: "Log food", sub: "Snap your meal or type it in, and see the calories", icon: "restaurant", link: "kizayu://food-add", route: "/food-add", roles: ["worker", "parent", "student", "other", "elder"], grad: gradients.sunrise },
+  { id: "steps", title: "Today's steps", sub: "Opens your steps, calories and distance for today", icon: "walk", link: "kizayu://fitness", route: "/fitness", roles: ["worker", "parent", "student", "other", "elder"], grad: gradients.ocean },
+  { id: "location", title: "Share my location", sub: "Opens the family map so you can share where you are", icon: "location", link: "kizayu://safety", route: "/safety", roles: ["worker", "parent", "student", "other", "elder"], grad: gradients.success },
 ];
 
 /** Which shortcut is shown first for each kind of user. */
 const ORDER: Record<Role, string[]> = {
-  worker: ["task", "expense", "sos", "test"], student: ["test", "expense", "sos", "task"], parent: ["expense", "task", "sos", "test"],
-  elder: ["sos", "expense", "task", "test"], other: ["sos", "task", "test", "expense"],
+  worker: ["task", "expense", "sos", "food", "steps", "location", "test"], student: ["test", "expense", "sos", "food", "task", "steps", "location"], parent: ["expense", "task", "sos", "food", "location", "steps", "test"],
+  elder: ["sos", "location", "food", "steps", "expense", "task", "test"], other: ["sos", "task", "test", "expense", "food", "steps", "location"],
 };
 
 const STEPS = Platform.OS === "ios"

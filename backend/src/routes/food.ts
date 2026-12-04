@@ -10,8 +10,8 @@ export const foodRouter = Router();
 
 const MEALS = ["breakfast", "lunch", "dinner", "snack"] as const;
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const view = (f: { id: string; name: string; kcal: number; proteinG: number | null; carbsG: number | null; fatG: number | null; meal: string; date: string; estimated: boolean; createdAt: Date }) => ({
-  id: f.id, name: f.name, kcal: f.kcal, proteinG: f.proteinG, carbsG: f.carbsG, fatG: f.fatG, meal: f.meal, date: f.date, estimated: f.estimated, createdAt: f.createdAt,
+const view = (f: { id: string; name: string; kcal: number; proteinG: number | null; carbsG: number | null; fatG: number | null; meal: string; date: string; estimated: boolean; note: string | null; createdAt: Date }) => ({
+  id: f.id, name: f.name, kcal: f.kcal, proteinG: f.proteinG, carbsG: f.carbsG, fatG: f.fatG, meal: f.meal, date: f.date, estimated: f.estimated, note: f.note, createdAt: f.createdAt,
 });
 const totals = (rows: { kcal: number; proteinG: number | null; carbsG: number | null; fatG: number | null }[]) => ({
   kcal: rows.reduce((s, r) => s + r.kcal, 0), proteinG: rows.reduce((s, r) => s + (r.proteinG ?? 0), 0),
@@ -49,11 +49,11 @@ foodRouter.post("/food", wrap(async (req, res) => {
   const b = parse(z.object({
     name: z.string().trim().min(1).max(60), kcal: z.number().int().min(1).max(5000),
     proteinG: z.number().int().min(0).max(500).optional(), carbsG: z.number().int().min(0).max(800).optional(), fatG: z.number().int().min(0).max(500).optional(),
-    meal: z.enum(MEALS), date: date.optional(), estimated: z.boolean().default(false),
+    meal: z.enum(MEALS), date: date.optional(), estimated: z.boolean().default(false), note: z.string().trim().max(140).optional(),
   }), req.body);
   const day = b.date ?? req.today;
   if (day > addDays(req.today, 1) || day < addDays(req.today, -60)) throw new HttpError(400, "Pick a day within the last 60 days");
-  const row = await prisma.foodLog.create({ data: { userId: req.userId, name: b.name, kcal: b.kcal, proteinG: b.proteinG, carbsG: b.carbsG, fatG: b.fatG, meal: b.meal, date: day, estimated: b.estimated } });
+  const row = await prisma.foodLog.create({ data: { userId: req.userId, name: b.name, kcal: b.kcal, proteinG: b.proteinG, carbsG: b.carbsG, fatG: b.fatG, meal: b.meal, date: day, estimated: b.estimated, note: b.note || null } });
   res.status(201).json(view(row));
 }));
 

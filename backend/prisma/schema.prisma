@@ -934,6 +934,7 @@ model FoodLog {
   meal      String   // breakfast | lunch | dinner | snack
   date      String   // the user's local day, "YYYY-MM-DD"
   estimated Boolean  @default(false) // true when the numbers came from a photo estimate
+  note      String?  // an optional line the person adds, e.g. "had it with less oil"
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, date])

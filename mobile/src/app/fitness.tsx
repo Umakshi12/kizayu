@@ -11,6 +11,7 @@ import { Text } from "../components/Text";
 import { ChallengesSection } from "../components/Challenges";
 import { Avatar, Button, Card, Empty, ErrorView, Header, IconTile, Loading, Pill, Screen, SectionHeader, timeAgo } from "../components/ui";
 import { Ring } from "../components/Ring";
+import { useWatch, type WatchDay, type WatchState } from "../healthConnect";
 import { colors, gradients } from "../theme";
 import type { Circle, FeedWorkout, FitnessSummary, LeaderRow } from "../types";
 
@@ -18,9 +19,10 @@ const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 const MEDAL = ["#FFC845", "#B8C4CE", "#D9965B"];
 
 const GOAL = 8000;
-function Hero({ s }: { s: FitnessSummary }) {
+function Hero({ s, w }: { s: FitnessSummary; w: WatchDay | null }) {
   const max = Math.max(1000, ...s.days.map(d => d.distanceM));
-  const td = s.today;
+  // When a watch or the phone counts steps for us, show whichever number is higher so workouts and all-day steps aren't double counted.
+  const td = w ? { steps: Math.max(s.today.steps, w.steps), calories: Math.max(s.today.calories, w.kcal), distanceM: Math.max(s.today.distanceM, w.distanceM) } : s.today;
   return (
     <View>
       <Card style={{ padding: 16, marginBottom: 12 }}>
@@ -41,7 +43,7 @@ function Hero({ s }: { s: FitnessSummary }) {
             </View>
           </View>
         </View>
-        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 12 }}>Steps are estimated from your tracked walks, runs and rides.</Text>
+        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 12 }}>{w ? "Steps come from your phone or watch through Health Connect." : "Steps are estimated from your tracked walks, runs and rides."}</Text>
       </Card>
 
       <Card style={{ padding: 16 }}>
@@ -101,7 +103,25 @@ function FeedCard({ w, mine }: { w: FeedWorkout; mine: boolean }) {
   );
 }
 
+function DeviceCard({ state, onConnect, onSettings }: { state: WatchState; onConnect: () => void; onSettings: () => void }) {
+  if (state === "unavailable") return null; // iPhone, or a phone without Health Connect
+  const on = state === "on";
+  return (
+    <Card style={{ padding: 14, marginTop: 12, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <IconTile icon="watch" color={on ? "#18B26B" : "#5B6CF0"} bg={on ? "#E4F6EC" : "#ECE8FF"} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: "800", fontSize: 16 }}>{on ? "Phone and watch connected" : "Connect your watch"}</Text>
+        <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 2, lineHeight: 17 }}>{on ? "Steps from Fitbit, Pixel Watch, Galaxy Watch and your phone's own counter, through Health Connect." : state === "needs-update" ? "Update Health Connect from Play Store to count steps all day." : "Count steps all day from your phone or a watch. Reads steps, distance and calories only."}</Text>
+      </View>
+      <Pressable onPress={on ? onSettings : onConnect} accessibilityRole="button" style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.primarySoft }}>
+        <Text style={{ color: colors.primary, fontWeight: "800" }}>{on ? "Manage" : state === "needs-update" ? "Update" : "Connect"}</Text>
+      </Pressable>
+    </Card>
+  );
+}
+
 export default function Fitness() {
+  const watch = useWatch();
   const { user } = useAuth();
   const tz = new Date().getTimezoneOffset();
   const summary = useQuery({ queryKey: ["fitness", "summary"], queryFn: () => get<FitnessSummary>(`/activities/summary?tz=${tz}`) });
@@ -117,7 +137,8 @@ export default function Fitness() {
       <Header title="Activity" subtitle="Walks, runs and rides" back />
       {summary.isLoading ? <Loading /> : summary.error ? <ErrorView error={summary.error} onRetry={() => summary.refetch()} /> : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, maxWidth: 560, width: "100%", alignSelf: "center" }}>
-          <Hero s={summary.data!} />
+          <Hero s={summary.data!} w={watch.day} />
+          <DeviceCard state={watch.state} onConnect={watch.connect} onSettings={watch.openSettings} />
           <Button title="Start a workout" icon="play" onPress={() => { haptic.tap(); router.push("/workout"); }} style={{ marginTop: 14 }} />
 
           <SectionHeader title="Family leaderboard" />

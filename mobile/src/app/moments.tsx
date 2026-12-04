@@ -107,42 +107,6 @@ function PostCard({ post: p }: { post: Post }) {
   );
 }
 
-/** First-run guide shown until the feed has posts. */
-function Welcome({ name }: { name: string }) {
-  const circles = useQuery({ queryKey: ["circles"], queryFn: () => get<Circle[]>("/circles") });
-  const family = circles.data?.find(c => c.type === "Family") ?? circles.data?.[0];
-  const alone = (family?.members.length ?? 1) <= 1;
-  const steps = [
-    ...(alone && family ? [{ icon: "people" as const, title: "Invite your family", text: "Share your invite code so they can join your circle.", grad: gradients.primary,
-      onPress: () => Share.share({ message: `Join my family on ${APP_NAME}! Open the app, go to Profile → My Circles → Join a circle, and enter code: ${family.inviteCode}` }) }] : []),
-    { icon: "camera" as const, title: "Share your first moment", text: "Post a photo or a quick check-in.", grad: gradients.sunrise, onPress: () => router.navigate("/camera") },
-    { icon: "checkbox" as const, title: "Plan your day", text: "Add medicines, water or a walk to My Day.", grad: gradients.success, onPress: () => router.navigate("/my-day") },
-    { icon: "shield-checkmark" as const, title: "Set up safety", text: "Save your home and turn on SOS alerts.", grad: gradients.ocean, onPress: () => router.push("/safety") },
-    { icon: "id-card" as const, title: "Fill your emergency card", text: "Blood group, allergies and who to call.", grad: gradients.danger, onPress: () => router.push("/emergency") },
-  ];
-  return (
-    <View style={{ paddingHorizontal: 16 }}>
-      <GradientCard>
-        <Text style={{ color: "rgba(255,255,255,0.8)", fontWeight: "600" }}>Welcome to {APP_NAME}</Text>
-        <Text style={{ color: "#fff", fontSize: 24, fontWeight: "800", marginTop: 4, letterSpacing: -0.4 }}>Let's bring your family together, {name}</Text>
-        <Text style={{ color: "rgba(255,255,255,0.85)", marginTop: 8, lineHeight: 21 }}>Your circle is private. Only the people you invite can see what you share.</Text>
-      </GradientCard>
-      <View style={{ gap: 12, marginTop: 16 }}>
-        {steps.map(st => (
-          <Pressable key={st.title} onPress={() => { haptic.tap(); void st.onPress(); }}
-            style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.hairline, ...shadow }, pressed && { transform: [{ scale: 0.985 }] }]}>
-            <IconTile icon={st.icon} gradient={st.grad} size={46} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "700", fontSize: 16 }}>{st.title}</Text>
-              <Text style={{ color: colors.muted, marginTop: 2, fontSize: 13 }}>{st.text}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.faint} />
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
 
 export default function Moments() {
   const feed = useQuery({ queryKey: ["feed"], queryFn: () => get<Feed>("/feed") });

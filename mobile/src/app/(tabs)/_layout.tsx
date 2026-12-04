@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
+import { QuickAdd } from "../../components/QuickAdd";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -18,7 +20,9 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, Platform.OS === "ios" ? 20 : 8); // room for the phone's navigation bar / home indicator
   const barHeight = 64 + bottom;
+  const [quick, setQuick] = useState(false);
   return (
+    <>
     <Tabs
       screenListeners={{ tabPress: () => haptic.select() }}
       screenOptions={{
@@ -41,15 +45,15 @@ export default function TabLayout() {
         name="camera"
         options={{
           title: "",
-          tabBarAccessibilityLabel: "Share a moment",
+          tabBarAccessibilityLabel: "Quick add",
           tabBarIcon: () => null,
           tabBarButton: props => (
             <View style={{ flex: 1, alignItems: "center" }}>
-              <Pressable onPress={e => { haptic.tap(); props.onPress?.(e); }} accessibilityRole="button" accessibilityLabel="Share a moment"
+              <Pressable onPress={() => { haptic.tap(); setQuick(true); }} accessibilityRole="button" accessibilityLabel={t("Quick add")}
                 style={({ pressed }) => [{ marginTop: -30, borderRadius: 34, transform: [{ scale: pressed ? 0.94 : 1 }] }, glow]}>
                 <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                   style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: colors.card }}>
-                  <Ionicons name="camera" size={27} color="#fff" />
+                  <Ionicons name="add" size={36} color="#fff" />
                 </LinearGradient>
               </Pressable>
             </View>
@@ -60,5 +64,7 @@ export default function TabLayout() {
       <Tabs.Screen name="care" options={{ title: t("Health"), tabBarIcon: icon("heart", "heart-outline") }} />
       <Tabs.Screen name="profile" options={{ title: t("Profile"), tabBarIcon: icon("person", "person-outline") }} />
     </Tabs>
+    <QuickAdd visible={quick} onClose={() => setQuick(false)} />
+    </>
   );
 }

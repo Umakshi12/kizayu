@@ -27,6 +27,7 @@ export default function FoodAdd() {
   const [note, setNote] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null); // kept on this phone only, for the preview
   const [editing, setEditing] = useState(true);
+  const [extra, setExtra] = useState("");
 
   const scan = useMutation({
     mutationFn: async (src: "camera" | "library") => {
@@ -48,7 +49,7 @@ export default function FoodAdd() {
   const kcalN = whole(kcal);
   const valid = name.trim().length > 0 && !!kcalN && kcalN > 0 && kcalN <= 5000;
   const save = useMutation({
-    mutationFn: () => post("/food", { name: name.trim(), kcal: kcalN, proteinG: whole(protein), carbsG: whole(carbs), fatG: whole(fat), meal, estimated: fromPhoto }),
+    mutationFn: () => post("/food", { name: name.trim(), kcal: kcalN, proteinG: whole(protein), carbsG: whole(carbs), fatG: whole(fat), meal, estimated: fromPhoto, note: extra.trim() || undefined }),
     onSuccess: () => {
       haptic.success();
       qc.invalidateQueries({ queryKey: ["food"] });
@@ -129,6 +130,10 @@ export default function FoodAdd() {
           {!editing && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
             {MEALS.map(m => <Pill key={m} label={t(m[0].toUpperCase() + m.slice(1))} active={meal === m} onPress={() => setMeal(m)} />)}
           </View>}
+
+          <Card style={{ padding: 16, marginBottom: 14 }}>
+            <Field label={t("Add note (optional)")} value={extra} onChangeText={setExtra} placeholder={t("e.g. had it with less oil")} autoCapitalize="sentences" maxLength={140} />
+          </Card>
 
           <Button title={t("Save to Health Vault")} icon="checkmark" disabled={!valid} loading={save.isPending} onPress={() => save.mutate()} />
           <Text style={{ color: colors.faint, fontSize: 12, marginTop: 10, textAlign: "center" }}>{t("Estimates are not medical advice. Your photo is not stored.")}</Text>

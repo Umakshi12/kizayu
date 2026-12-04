@@ -1481,6 +1481,10 @@ async function main() {
   const fl1 = await call("POST", "/food", kid, { name: "Paneer bowl", kcal: 420, proteinG: 28, meal: "lunch", estimated: true });
   const fl2 = await call("POST", "/food", kid, { name: "Banana", kcal: 90, meal: "snack" });
   check("meals can be logged", fl1.status === 201 && fl2.status === 201);
+  const fnote = await call("POST", "/food", kid, { name: "Dal", kcal: 200, meal: "dinner", note: "  less oil  " });
+  check("food note is saved trimmed", fnote.status === 201 && fnote.data.note === "less oil");
+  await call("DELETE", `/food/${fnote.data.id}`, kid);
+  check("food note too long is refused", (await call("POST", "/food", kid, { name: "Dal", kcal: 200, meal: "dinner", note: "x".repeat(141) })).status === 400);
   const fday = await call("GET", "/food", kid);
   check("the day shows meals and totals", fday.data.items.length === 2 && fday.data.totals.kcal === 510 && fday.data.totals.proteinG === 28, fday.data);
   check("nobody else sees my food", (await call("GET", "/food", outsider)).data.items.length === 0);

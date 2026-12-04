@@ -22,6 +22,11 @@ export function t(en: string, vars?: Record<string, string | number>): string {
 }
 
 const HI: Record<string, string> = {
+  // quick add, tools, shortcuts
+  "Quick add": "जल्दी जोड़ें", "Photo": "फ़ोटो", "Expense": "खर्च", "Task": "काम", "Share location": "लोकेशन भेजें",
+  "Tools for you": "आपके लिए टूल", "Study Buddy": "स्टडी बडी", "Ask Buddy": "बडी से पूछें", "Mind games": "दिमागी खेल",
+  "Add note (optional)": "नोट जोड़ें (वैकल्पिक)", "e.g. had it with less oil": "जैसे: कम तेल में बना था",
+  "Today's steps": "आज के कदम", "Share my location": "मेरी लोकेशन भेजें",
   // tabs and greetings
   "Home": "होम", "My Day": "मेरा दिन", "Study": "पढ़ाई", "Care": "देखभाल", "Profile": "प्रोफ़ाइल",
   "Good morning": "सुप्रभात", "Good afternoon": "नमस्कार", "Good evening": "शुभ संध्या",
