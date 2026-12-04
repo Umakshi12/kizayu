@@ -46,7 +46,7 @@ function Bubble({ m, mine, showName, onMenu }: { m: Message; mine: boolean; show
 }
 
 export default function Chat() {
-  const { circleId } = useLocalSearchParams<{ circleId: string }>();
+  const { circleId, photo } = useLocalSearchParams<{ circleId: string; photo?: string }>();
   const { user } = useAuth();
   const qc = useQueryClient();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -105,6 +105,9 @@ export default function Chat() {
     try { const url = await pickAndUpload("camera"); if (url) await send({ imageUrl: url }); }
     catch (e) { showAlert("Upload failed", e instanceof Error ? e.message : "Try again"); }
   };
+  // The camera button on the Chats list opens this chat straight into the camera.
+  const autoPhoto = useRef(photo === "1");
+  useEffect(() => { if (autoPhoto.current) { autoPhoto.current = false; void attach(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Screen>

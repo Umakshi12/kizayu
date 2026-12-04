@@ -1,198 +1,242 @@
-import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
-import { get, mediaUrl, patch } from "../../api";
+import * as SecureStore from "expo-secure-store";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { get, post, put } from "../../api";
+import { showError } from "../../alert";
 import { useAuth } from "../../auth";
 import { haptic } from "../../haptics";
-import { SosBanner } from "../../components/SosBanner";
-import { OkFamilyCard } from "../../components/OkFamilyCard";
 import { t } from "../../ui";
 import { Text } from "../../components/Text";
-import { Avatar, Card, Empty, ErrorView, GradientCard, Header, IconName, IconTile, Loading, Pill, Screen, SectionHeader, timeAgo } from "../../components/ui";
-import { colors, gradients, radius, shadow, statusColor } from "../../theme";
-import type { Circle, Pulse, Status } from "../../types";
+import { Button, Card, Field, IconName, Pill, Screen, SectionHeader } from "../../components/ui";
+import { colors, radius, shadow } from "../../theme";
+import type { FitnessSummary, Habit } from "../../types";
 
-const EVENT_ICON: Record<string, { name: IconName; color: string; bg: string }> = {
-  completed: { name: "checkmark-circle", color: colors.success, bg: colors.successSoft },
-  appointment: { name: "calendar", color: colors.primary, bg: colors.primarySoft },
-  photo: { name: "image", color: "#E0559A", bg: colors.pinkSoft },
-  alert: { name: "warning", color: colors.warn, bg: colors.warnSoft },
-};
+const STEP_GOAL = 8000;
+const TEAL = "#17B8A6";
+const DISMISS_KEY = "kz_body_card_dismissed";
+const dismissed = () => { try { return (Platform.OS === "web" ? globalThis.localStorage?.getItem(DISMISS_KEY) : SecureStore.getItem(DISMISS_KEY)) === "1"; } catch { return false; } };
+const setDismissed = () => { try { if (Platform.OS === "web") globalThis.localStorage?.setItem(DISMISS_KEY, "1"); else void SecureStore.setItemAsync(DISMISS_KEY, "1"); } catch { /* best effort */ } };
 
-const QUICK: { label: string; caption: string; icon: IconName; href: string; tint: string; bg: string; warn?: boolean }[] = [
-  { label: "Medicines", caption: "", icon: "medkit", href: "/health/me", tint: "#E0559A", bg: colors.pinkSoft },
-  { label: "Health", caption: "Track & monitor", icon: "pulse", href: "/health/me", tint: colors.primary, bg: colors.primarySoft },
-  { label: "Emergency", caption: "Get help", icon: "alert", href: "/sos", tint: "#fff", bg: colors.danger, warn: true },
-  { label: "Care Tips", caption: "For a healthy life", icon: "heart", href: "/care-tips", tint: "#E5484D", bg: colors.dangerSoft },
-];
+/** A progress ring drawn with plain views (no extra native library), so it works in the app that is already installed. */
+function Ring({ size, width, pct, color, track, children }: { size: number; width: number; pct: number; color: string; track: string; children?: React.ReactNode }) {
+  const deg = Math.min(1, Math.max(0, pct)) * 360;
+  const first = Math.min(deg, 180), second = Math.max(0, deg - 180);
+  const half = { position: "absolute" as const, top: 0, width: size / 2, height: size, overflow: "hidden" as const };
+  const circle = { position: "absolute" as const, top: 0, width: size, height: size, borderRadius: size / 2, borderWidth: width, borderColor: "transparent" };
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ ...circle, left: 0, borderColor: track }} />
+      {first > 0 && <View style={{ ...half, left: size / 2 }}>
+        <View style={{ ...circle, left: -size / 2, borderTopColor: color, borderRightColor: color, transform: [{ rotate: `${-135 + first}deg` }] }} />
+      </View>}
+      {second > 0 && <View style={{ ...half, left: 0 }}>
+        <View style={{ ...circle, left: 0, borderBottomColor: color, borderLeftColor: color, transform: [{ rotate: `${-135 + second}deg` }] }} />
+      </View>}
+      {children}
+    </View>
+  );
+}
 
-type Tool = { label: string; caption: string; icon: IconName; href: string; grad: readonly [string, string, ...string[]] };
-const SECTIONS: { title: string; tools: Tool[] }[] = [
-  { title: "Health and safety", tools: [
-    { label: "Health Vault", caption: "Vitals & medicines", icon: "pulse", href: "/health/me", grad: gradients.danger },
-    { label: "Family Doctor", caption: "Records & chat", icon: "medical", href: "/doctor", grad: gradients.success },
-    { label: "Safety", caption: "Location & SOS", icon: "shield-checkmark", href: "/safety", grad: gradients.ocean },
-    { label: "Safe walk", caption: "Timer that alerts family", icon: "timer", href: "/checkin", grad: gradients.sunrise },
-    { label: "Emergency card", caption: "Blood group & contacts", icon: "id-card", href: "/emergency", grad: gradients.danger },
-    { label: "Daily I'm OK", caption: "Family is told if missed", icon: "hand-left", href: "/ok", grad: gradients.success },
-  ] },
-  { title: "Together", tools: [
-    { label: "Calendar", caption: "Birthdays & plans", icon: "calendar", href: "/calendar", grad: gradients.ocean },
-    { label: "Meetings", caption: "Google Calendar & calls", icon: "videocam", href: "/meetings", grad: gradients.success },
-    { label: "Family lists", caption: "Groceries & to-dos", icon: "cart", href: "/lists", grad: gradients.success },
-    { label: "Chores & rewards", caption: "Points for helping", icon: "star", href: "/chores", grad: gradients.sunrise },
-    { label: "Photo albums", caption: "Trips & memories", icon: "images", href: "/albums", grad: gradients.danger },
-  ] },
-  { title: "Money", tools: [
-    { label: "Expenses", caption: "Spending & limits", icon: "wallet", href: "/expenses", grad: gradients.sunrise },
-    { label: "Add expense", caption: "Quick add", icon: "add-circle", href: "/expense-add", grad: gradients.success },
-    { label: "Split bills", caption: "Who owes whom", icon: "people-circle", href: "/split", grad: gradients.ocean },
-  ] },
-  { title: "Move and play", tools: [
-    { label: "Fitness", caption: "Walks, runs & challenges", icon: "walk", href: "/fitness", grad: gradients.sunrise },
-    { label: "Badges", caption: "Streaks & wins", icon: "ribbon", href: "/badges", grad: gradients.success },
-    { label: "Games", caption: "Play together", icon: "game-controller", href: "/games", grad: gradients.ocean },
-  ] },
-];
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dayName = (ymd: string) => DAY[new Date(`${ymd}T12:00:00`).getDay()];
 
-export default function Care() {
-  const { user, refresh } = useAuth();
-  const circles = useQuery({ queryKey: ["circles"], queryFn: () => get<Circle[]>("/circles") });
-  const [circleId, setCircleId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!circleId && circles.data?.length) setCircleId((circles.data.find(c => c.type === "Family") ?? circles.data[0]).id);
-  }, [circles.data, circleId]);
-  const circle = circles.data?.find(c => c.id === circleId);
+function StepsCard() {
+  const tz = new Date().getTimezoneOffset();
+  const q = useQuery({ queryKey: ["fitness", "summary"], queryFn: () => get<FitnessSummary>(`/activities/summary?tz=${tz}`) });
+  const today = q.data?.today;
+  const steps = today?.steps ?? 0;
+  return (
+    <Card style={{ padding: 18, backgroundColor: "#E6F7F5" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+        <Ring size={140} width={13} pct={steps / STEP_GOAL} color={TEAL} track="#CDEBE7">
+          <Ionicons name="footsteps" size={22} color={TEAL} />
+          <Text style={{ fontSize: 28, fontWeight: "800", marginTop: 2 }}>{steps.toLocaleString()}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>/ {STEP_GOAL.toLocaleString()} {t("steps")}</Text>
+        </Ring>
+        <View style={{ width: 1, alignSelf: "stretch", backgroundColor: "#C4E4E0" }} />
+        <View style={{ flex: 1, gap: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Ionicons name="location" size={24} color="#1E9BF0" />
+            <Text style={{ fontSize: 24, fontWeight: "800" }}>{((today?.distanceM ?? 0) / 1000).toFixed(1)}<Text style={{ fontSize: 15, fontWeight: "600" }}> km</Text></Text>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Ionicons name="flame" size={24} color="#F2711C" />
+            <Text style={{ fontSize: 24, fontWeight: "800" }}>{today?.calories ?? 0}<Text style={{ fontSize: 15, fontWeight: "600" }}> kcal</Text></Text>
+          </View>
+        </View>
+      </View>
+    </Card>
+  );
+}
 
-  const pulse = useQuery({ queryKey: ["pulse", circleId], enabled: !!circleId, queryFn: () => get<Pulse>(`/pulse/${circleId}`), refetchInterval: 30_000 });
+function WeekCard() {
+  const tz = new Date().getTimezoneOffset();
+  const q = useQuery({ queryKey: ["fitness", "summary"], queryFn: () => get<FitnessSummary>(`/activities/summary?tz=${tz}`) });
+  const days = q.data?.days ?? [];
+  const max = Math.max(1, ...days.map(d => d.distanceM));
+  return (
+    <View>
+      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 20, marginBottom: 10 }}>
+        <Ionicons name="stats-chart" size={20} color={colors.primary} />
+        <Text style={{ flex: 1, fontWeight: "800", fontSize: 17, marginLeft: 8 }}>{t("Weekly Activity")}</Text>
+        <Pressable onPress={() => router.push("/fitness")} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: "700" }}>{t("See details")} →</Text></Pressable>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", height: 92, paddingHorizontal: 4 }}>
+        {days.map((d, i) => (
+          <View key={d.date} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
+            <View style={{ width: 26, height: Math.max(6, Math.round((d.distanceM / max) * 76)), borderRadius: 7, backgroundColor: i === days.length - 1 ? colors.primary : "#8EC3F7" }} />
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 4, marginTop: 6, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 }}>
+        {days.map(d => <Text key={d.date} style={{ flex: 1, textAlign: "center", color: colors.muted, fontSize: 12 }}>{dayName(d.date)}</Text>)}
+      </View>
+    </View>
+  );
+}
 
-  const cycleStatus = async () => {
-    const order: Status[] = ["Active", "All good", "Busy"];
-    const next = order[(order.indexOf(user?.status ?? "Active") + 1) % order.length];
-    haptic.select();
-    await patch("/me", { status: next });
-    await refresh();
-    pulse.refetch();
-  };
+function WaterCard() {
+  const qc = useQueryClient();
+  const habits = useQuery({ queryKey: ["habits"], queryFn: () => get<Habit[]>("/habits") });
+  const water = (habits.data ?? []).find(h => /water/i.test(h.title));
+  const target = water?.target ?? 8, count = water?.todayCount ?? 0, done = !!water && count >= target;
+  const add = useMutation({
+    mutationFn: async () => {
+      const h = water ?? await post<Habit>("/habits", { title: "Drink water", icon: "water", target: 8, days: "0123456" });
+      return post<Habit>(`/habits/${h.id}/check`, { undo: false });
+    },
+    onSuccess: () => { haptic.success(); qc.invalidateQueries({ queryKey: ["habits"] }); qc.invalidateQueries({ queryKey: ["home-today"] }); },
+    onError: e => showError("Couldn't update water", e),
+  });
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, marginTop: 14, borderRadius: radius.xl, backgroundColor: "#ECEBFF" }}>
+      <Ionicons name="water" size={34} color="#2D7FF9" />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.muted, fontSize: 14 }}>{t("Hydration")}</Text>
+        <Text style={{ fontSize: 22, fontWeight: "800", marginTop: 2 }}>{count} <Text style={{ fontSize: 16, fontWeight: "600" }}>/ {target} {t("glasses")}</Text></Text>
+      </View>
+      <Pressable onPress={() => { if (!done) add.mutate(); }} disabled={add.isPending || done} accessibilityRole="button" accessibilityLabel={t("Add a glass of water")}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: done ? colors.success : colors.primary, paddingHorizontal: 18, height: 48, borderRadius: 24, opacity: pressed || add.isPending ? 0.7 : 1 })}>
+        <Ionicons name={done ? "checkmark" : "add"} size={20} color="#fff" />
+        <Text style={{ color: "#fff", fontWeight: "800" }}>{done ? t("Goal reached") : t("Glass")}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
+type Body = { gender: string | null; heightCm: number | null; weightKg: number | null };
+function BodyCard() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["body"], queryFn: () => get<Body>("/prefs/body") });
+  const [hide, setHide] = useState(dismissed());
+  const [sex, setSex] = useState<string | null>(null);
+  const [h, setH] = useState(""), [w, setW] = useState("");
+  const save = useMutation({
+    mutationFn: () => put<Body>("/prefs/body", { gender: (sex ?? q.data?.gender ?? undefined) as never, heightCm: h ? Number(h) : undefined, weightKg: w ? Number(w) : undefined }),
+    onSuccess: () => { haptic.success(); qc.invalidateQueries({ queryKey: ["body"] }); },
+    onError: e => showError("Couldn't save", e),
+  });
+  const b = q.data;
+  if (hide || !b || (b.heightCm && b.weightKg && b.gender)) return null;
+  const sexNow = sex ?? b.gender;
+  const hv = h ? Number(h) : b.heightCm, wv = w ? Number(w) : b.weightKg;
+  const ok = !!sexNow && !!hv && hv >= 50 && hv <= 250 && !!wv && wv >= 10 && wv <= 300;
+  return (
+    <Card style={{ marginTop: 14, padding: 16, gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: "800", fontSize: 18 }}>{t("Complete your profile")}</Text>
+          <Text style={{ color: colors.muted, marginTop: 2 }}>{t("Helps us personalise your health numbers. Only you can see this.")}</Text>
+        </View>
+        <Pressable onPress={() => { setDismissed(); setHide(true); }} hitSlop={10} accessibilityLabel={t("Dismiss")}><Ionicons name="close" size={22} color={colors.muted} /></Pressable>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <Text style={{ fontWeight: "700", width: 56 }}>{t("Sex")}</Text>
+        {(["Female", "Male", "Other"] as const).map(x => <Pill key={x} label={t(x)} active={sexNow === x} onPress={() => setSex(x)} />)}
+      </View>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flex: 1 }}><Field label={`${t("Height")} (cm)`} value={h || (b.heightCm ? String(b.heightCm) : "")} onChangeText={setH} keyboardType="number-pad" placeholder="165" maxLength={3} /></View>
+        <View style={{ flex: 1 }}><Field label={`${t("Weight")} (kg)`} value={w || (b.weightKg ? String(b.weightKg) : "")} onChangeText={setW} keyboardType="number-pad" placeholder="60" maxLength={3} /></View>
+      </View>
+      <Button title={t("Save profile")} disabled={!ok} loading={save.isPending} onPress={() => save.mutate()} />
+    </Card>
+  );
+}
+
+type Tile = { label: string; caption: string; icon: IconName; href: string; tint: string; bg: string; warn?: boolean };
+const greeting = () => { const hr = new Date().getHours(); return t(hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening"); };
+
+/** The Health tab: your own numbers first, then medicines, safety and your family. */
+export default function Health() {
+  const { user } = useAuth();
   const today = useQuery({ queryKey: ["home-today"], queryFn: () => get<{ items: { kind: string; done: boolean }[] }>("/home/today") });
   const medsDue = (today.data?.items ?? []).filter(i => i.kind === "medicine" && !i.done).length;
-  const allGood = pulse.data?.summary !== "needs_attention";
-  const alone = (circle?.members.length ?? 1) <= 1; // nobody to report on yet
-  const others = (pulse.data?.members ?? []).filter(m => m.id !== user?.id);
-
+  const tiles: Tile[] = [
+    { label: "Medicines", caption: medsDue ? t("{n} due today", { n: medsDue }) : t("All taken"), icon: "medkit", href: "/health/me", tint: "#E0559A", bg: colors.pinkSoft },
+    { label: "Health Vault", caption: t("Vitals & records"), icon: "pulse", href: "/health/me", tint: colors.primary, bg: colors.primarySoft },
+    { label: "Emergency", caption: t("Get help"), icon: "alert", href: "/sos", tint: "#fff", bg: colors.danger, warn: true },
+    { label: "Care Tips", caption: t("For a healthy life"), icon: "heart", href: "/care-tips", tint: "#E5484D", bg: colors.dangerSoft },
+  ];
   return (
     <Screen tab>
-      <Header title={t("Family Care")} subtitle={circle ? circle.name : undefined}
-        right={circleId ? <Pressable onPress={() => router.push(`/chat/${circleId}`)} accessibilityLabel="Open family chat"
-          style={{ width: 42, height: 42, borderRadius: 21, overflow: "hidden" }}><IconTile icon="chatbubbles" gradient={gradients.primary} size={42} /></Pressable> : undefined} />
-      {circles.isLoading ? <Loading /> : circles.error ? <ErrorView error={circles.error} onRetry={() => circles.refetch()} /> : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-          {(circles.data?.length ?? 0) > 1 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 14 }}>
-              {circles.data!.map(c => <Pill key={c.id} label={c.name} active={c.id === circleId} onPress={() => setCircleId(c.id)} />)}
-            </ScrollView>
-          )}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingTop: 10 }}>
+          <Text style={{ flex: 1, fontSize: 34, fontWeight: "800", letterSpacing: -0.8 }}>{t("Your health")}</Text>
+          <Pressable onPress={() => router.navigate("/profile")} accessibilityRole="button" accessibilityLabel={t("Settings")} hitSlop={8}
+            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Ionicons name="settings-outline" size={26} color={colors.text} /></Pressable>
+        </View>
+        <Text style={{ fontWeight: "800", fontSize: 18, marginTop: 6 }}>{greeting()}, {user?.name.split(" ")[0]}!</Text>
+        <Text style={{ color: colors.muted, marginTop: 2, marginBottom: 16 }}>{t("Keep going, you're doing great")} 💙</Text>
 
-          <SosBanner />
+        <StepsCard />
+        <WeekCard />
+        <WaterCard />
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: radius.xl, backgroundColor: allGood ? colors.successSoft : colors.dangerSoft }}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: allGood ? colors.success : colors.danger, alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name={!allGood ? "warning" : alone ? "people" : "heart"} size={26} color="#fff" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "800", fontSize: 18, color: allGood ? colors.successText : colors.danger }}>{!allGood ? "Someone needs attention" : alone ? "Bring your family in" : "Family safe & healthy"}</Text>
-              <Text style={{ color: colors.muted, marginTop: 2 }}>{!allGood ? "An SOS alert was sent in the last 24 hours" : alone ? "Invite them to see how everyone is doing" : "All is well today"}</Text>
-            </View>
-            {allGood && !alone && <Ionicons name="checkmark-circle" size={28} color={colors.success} />}
+        <Card onPress={() => router.push("/fitness")} style={{ marginTop: 14, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: "#E1F5EA", alignItems: "center", justifyContent: "center" }}><Ionicons name="walk" size={24} color={colors.success} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "800" }}>{t("Start a walk or run")}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>{t("Steps, distance and calories come from the walks and runs you track here")}</Text>
           </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.faint} />
+        </Card>
 
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 14 }}>
-            {QUICK.map(q => (
-              <Pressable key={q.label} onPress={() => { q.warn ? haptic.warning() : haptic.tap(); router.push(q.href as never); }} accessibilityRole="button" accessibilityLabel={q.label}
-                style={({ pressed }) => ({ width: "47.8%", alignItems: "center", paddingVertical: 18, paddingHorizontal: 10, borderRadius: radius.xl, backgroundColor: q.warn ? colors.dangerSoft : colors.card, opacity: pressed ? 0.85 : 1, ...(q.warn ? {} : shadow) })}>
-                <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: q.warn ? colors.danger : q.bg }}>
-                  <Ionicons name={q.icon} size={28} color={q.warn ? "#fff" : q.tint} />
-                </View>
-                <Text style={{ fontWeight: "800", fontSize: 15, marginTop: 10, color: q.warn ? colors.danger : colors.text }}>{t(q.label)}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "center" }} numberOfLines={1}>{q.label === "Medicines" ? (medsDue ? t("{n} due today", { n: medsDue }) : t("All taken")) : t(q.caption)}</Text>
-              </Pressable>
-            ))}
-          </View>
+        <BodyCard />
 
-          {circleId && <OkFamilyCard circleId={circleId} />}
-
-          <SectionHeader title={t("Family Members")} action={`${t("See all")} ›`} onAction={() => router.push("/circles")} />
-          <Card style={{ paddingVertical: 14 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18, paddingHorizontal: 2 }}>
-              {(pulse.data?.members ?? []).map(m => (
-                <Pressable key={m.id} style={{ alignItems: "center", width: 68 }}
-                  onPress={() => m.id === user?.id ? cycleStatus() : router.push(`/health/${m.id}`)} accessibilityLabel={`${m.name}, ${m.status}`}>
-                  <Avatar uri={m.avatarUrl} name={m.name} size={58} ring />
-                  <Text style={{ fontWeight: "700", marginTop: 6, fontSize: 13 }} numberOfLines={1}>{m.id === user?.id ? "You" : m.name.split(" ")[0]}</Text>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}>
-                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: statusColor(m.status) }} />
-                    <Text style={{ fontSize: 11, color: colors.muted }}>{m.status}</Text>
-                  </View>
-                </Pressable>
-              ))}
-              {(
-                <Pressable onPress={() => router.push("/circles")} style={{ alignItems: "center", width: 68 }} accessibilityLabel="Invite family">
-                  <View style={{ width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderStyle: "dashed", borderColor: "#7FD9F0", alignItems: "center", justifyContent: "center" }}>
-                    <Ionicons name="person-add" size={22} color={colors.primary} />
-                  </View>
-                  <Text style={{ fontWeight: "700", marginTop: 6, fontSize: 13, color: colors.primary }}>{t("Add")}</Text>
-                </Pressable>
-              )}
-            </ScrollView>
-          </Card>
-
-          {SECTIONS.map(sec => (
-            <View key={sec.title}>
-              <SectionHeader title={t(sec.title)} />
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-                {sec.tools.map(sc => (
-                  <Card key={sc.label} onPress={() => router.push(sc.href as never)} style={{ width: "47.8%", padding: 14, gap: 10 }}>
-                    <IconTile icon={sc.icon} gradient={sc.grad} size={42} />
-                    <View>
-                      <Text style={{ fontWeight: "700" }}>{t(sc.label)}</Text>
-                      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{sc.caption}</Text>
-                    </View>
-                  </Card>
-                ))}
+        <SectionHeader title={t("Care and safety")} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+          {tiles.map(q => (
+            <Pressable key={q.label} onPress={() => { q.warn ? haptic.warning() : haptic.tap(); router.push(q.href as never); }} accessibilityRole="button" accessibilityLabel={q.label}
+              style={({ pressed }) => ({ width: "47.8%", alignItems: "center", paddingVertical: 18, paddingHorizontal: 10, borderRadius: radius.xl, backgroundColor: q.warn ? colors.dangerSoft : colors.card, opacity: pressed ? 0.8 : 1, ...shadow })}>
+              <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: q.warn ? colors.danger : q.bg }}>
+                <Ionicons name={q.icon} size={26} color={q.warn ? "#fff" : q.tint} />
               </View>
-            </View>
+              <Text style={{ fontWeight: "800", fontSize: 15, marginTop: 10, color: q.warn ? colors.danger : colors.text }}>{t(q.label)}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "center" }} numberOfLines={1}>{q.caption}</Text>
+            </Pressable>
           ))}
+        </View>
 
-          <SectionHeader title="Recent activity" />
-          {pulse.isLoading ? <Loading rows={2} /> : (pulse.data?.events.length ?? 0) === 0 ? (
-            <Card><Empty compact icon="pulse-outline" title="No activity yet" text="When your family completes tasks, shares photos or checks in, you'll see it here." /></Card>
-          ) : (
-            <View style={{ gap: 10 }}>
-              {pulse.data!.events.map(e => {
-                const ic = EVENT_ICON[e.kind] ?? EVENT_ICON.completed;
-                return (
-                  <Card key={e.id} style={{ padding: 14, backgroundColor: e.kind === "alert" ? colors.warnSoft : colors.card }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                      <Avatar uri={e.user.avatarUrl} name={e.user.name} size={42} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontWeight: "600", lineHeight: 20 }}><Text style={{ fontWeight: "800" }}>{e.user.id === user?.id ? "You" : e.user.name}</Text> {e.text}</Text>
-                        <Text style={{ color: colors.faint, marginTop: 2, fontSize: 12 }}>{timeAgo(e.createdAt)}</Text>
-                      </View>
-                      <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: ic.bg, alignItems: "center", justifyContent: "center" }}>
-                        <Ionicons name={ic.name} size={18} color={ic.color} />
-                      </View>
-                    </View>
-                    {e.imageUrl && <Image source={{ uri: mediaUrl(e.imageUrl) }} style={{ width: "100%", height: 150, borderRadius: radius.md, marginTop: 12 }} />}
-                  </Card>
-                );
-              })}
-            </View>
-          )}
-        </ScrollView>
-      )}
+        <Card onPress={() => router.push("/family")} style={{ marginTop: 14, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="people" size={24} color={colors.primary} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "800" }}>{t("Family Care")}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>{t("See how everyone is doing")}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.faint} />
+        </Card>
+        <Card onPress={() => router.push("/more")} style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.greySoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="apps" size={24} color={colors.muted} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "800" }}>{t("More")}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>{t("Calendar, expenses, study, games and more")}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.faint} />
+        </Card>
+      </ScrollView>
     </Screen>
   );
 }

@@ -1497,6 +1497,9 @@ async function main() {
   check("onboarding choices are saved", ui1.data.role === "elder" && ui1.data.textSize === "large" && ui1.data.simpleMode && ui1.data.language === "hi" && ui1.data.onboarded, ui1.data);
   check("bad choices are refused", (await call("PUT", "/prefs/ui", outsider, { role: "king" })).status === 400 && (await call("PUT", "/prefs/ui", outsider, { language: "fr" })).status === 400);
   check("choices can be changed later", (await call("PUT", "/prefs/ui", outsider, { simpleMode: false, language: "en" })).data.simpleMode === false);
+  const body1 = await call("PUT", "/prefs/body", outsider, { gender: "Female", heightCm: 165, weightKg: 60 });
+  check("height, weight and sex can be saved and read back", body1.status === 200 && (await call("GET", "/prefs/body", outsider)).data.heightCm === 165 && (await call("GET", "/prefs/body", outsider)).data.weightKg === 60);
+  check("absurd body numbers are refused", (await call("PUT", "/prefs/body", outsider, { heightCm: 5 })).status === 400 && (await call("PUT", "/prefs/body", outsider, { weightKg: 900 })).status === 400);
 
 
   // ---- Voice notes in chat ----

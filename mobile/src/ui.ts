@@ -84,10 +84,10 @@ Object.assign(HI, {
   "Family, safety, kids' chores and money": "परिवार, सुरक्षा, बच्चों के काम और पैसे",
   "Timetable, assignments, Brain Gym": "टाइमटेबल, असाइनमेंट, ब्रेन जिम", "Show me everything": "मुझे सब कुछ दिखाओ", "A family member": "परिवार के सदस्य के रूप में",
   // care
-  "Family Care": "पारिवारिक देखभाल", "SOS": "एसओएस", "Safe walk": "सुरक्षित सैर", "Location": "लोकेशन", "Doctor": "डॉक्टर",
+  "Family Care": "पारिवारिक देखभाल", "SOS": "एसओएस", "Location": "लोकेशन", "Doctor": "डॉक्टर",
   // shortcuts
   "Shortcuts": "शॉर्टकट", "Double tap the back of your phone": "फ़ोन के पीछे दो बार टैप करें", "For you": "आपके लिए", "Copy link": "लिंक कॉपी करें", "Copied": "कॉपी हो गया",
-  "Share": "शेयर करें", "Try it": "आज़माएँ", "Set it up on your phone": "अपने फ़ोन में सेट करें", "Add an expense": "खर्चा जोड़ें", "Add a task": "काम जोड़ें", "Add a test": "टेस्ट जोड़ें",
+  "Share": "शेयर करें", "Try it": "आज़माएँ", "Set it up on your phone": "अपने फ़ोन में सेट करें", "Add an expense": "खर्चा जोड़ें", "Add a test": "टेस्ट जोड़ें",
 
   "Starts a 5 second countdown you can cancel, then alerts your family": "5 सेकंड की उलटी गिनती शुरू होती है जिसे आप रोक सकते हैं, फिर परिवार को सूचना जाती है",
   "Jot down something to do, with an optional reminder time": "कोई काम लिखें, चाहें तो याद दिलाने का समय भी जोड़ें",
@@ -106,5 +106,10 @@ Object.assign(HI, {
   "Family Members": "परिवार के सदस्य", "Add": "जोड़ें", "{n} due today": "आज {n} बाकी", "All taken": "सब ले ली गईं",
   "These are general tips, not medical advice. If you feel unwell or have a health condition, talk to your doctor. In an emergency, call your local emergency number.": "ये सामान्य सुझाव हैं, चिकित्सकीय सलाह नहीं। तबीयत ठीक न हो या कोई बीमारी हो तो अपने डॉक्टर से बात करें। आपातकाल में अपना स्थानीय आपातकालीन नंबर मिलाएँ।",
   "Tap to change": "बदलने के लिए छुएँ",
+  "Chats": "चैट", "Status": "स्टेटस", "Your status": "आपका स्टेटस", "New chat": "नई चैट", "No chats yet": "अभी कोई चैट नहीं", "Create or join a circle": "सर्कल बनाएँ या जुड़ें",
+  "Your health": "आपकी सेहत", "Weekly Activity": "साप्ताहिक गतिविधि", "See details": "विवरण देखें", "Hydration": "पानी", "glasses": "गिलास", "Glass": "गिलास", "Goal reached": "लक्ष्य पूरा", "steps": "कदम",
+  "Complete your profile": "अपनी प्रोफ़ाइल पूरी करें", "Save profile": "प्रोफ़ाइल सहेजें", "Sex": "लिंग", "Female": "महिला", "Male": "पुरुष", "Other": "अन्य", "Height": "कद", "Weight": "वज़न",
+  "Care and safety": "देखभाल और सुरक्षा", "More": "और", "Moments": "पल", "Start a walk or run": "सैर या दौड़ शुरू करें",
+  "Keep going, you're doing great": "ऐसे ही चलते रहिए, आप बहुत अच्छा कर रहे हैं",
   "How often": "कितनी बार", "Daily": "रोज़", "Weekly": "हफ़्ते में", "Custom": "अपनी पसंद",
 });

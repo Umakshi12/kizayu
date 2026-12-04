@@ -19,6 +19,8 @@ model User {
   avatarUrl    String?
   age          Int?
   gender       String?
+  heightCm     Int?
+  weightKg     Int?
   premium      Boolean  @default(false) // cached; source of truth is Subscription
   status       String   @default("Active") // Active | All good | Busy
   createdAt    DateTime @default(now())
