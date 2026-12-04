@@ -27,7 +27,7 @@ export default function Study() {
     <Screen tab>
       <Header title="Study" subtitle="Brain Gym and Aaj Ka Plan" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <Card onPress={() => { haptic.tap(); router.push("/buddy"); }} style={{ padding: 14, marginBottom: 6, flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <Card onPress={() => { haptic.tap(); router.push("/buddy"); }} style={{ padding: 14, marginBottom: 6, flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#F1EDFF" }}>
           <IconTile icon="chatbubble-ellipses" gradient={gradients.primary} size={46} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontWeight: "800", fontSize: 16 }}>Kizayu Buddy</Text>
