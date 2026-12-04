@@ -128,6 +128,7 @@ model CircleMember {
   circleId String
   userId   String
   role     String @default("member") // owner | member
+  lastReadAt DateTime @default(now()) // chat: messages after this are unread
   circle   Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([circleId, userId])
@@ -318,6 +319,11 @@ model Message {
   imageUrl  String?
   audioUrl  String?  // voice note
   audioSec  Int?     // its length in seconds
+  lat       Float? // a shared location pin
+  lng       Float?
+  replyToId String?
+  replyTo   Message? @relation("Replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   Message[] @relation("Replies")
   createdAt DateTime @default(now())
   circle    Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
   user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -1,19 +1,21 @@
+import { useCallback, useEffect } from "react";
 import { FlatList, Pressable, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get } from "../../api";
 import { useAuth } from "../../auth";
 import { haptic } from "../../haptics";
+import { getSocket } from "../../realtime";
 import { t } from "../../ui";
 import { SosBanner } from "../../components/SosBanner";
 import { Stories } from "../../components/Stories";
 import { Text } from "../../components/Text";
 import { Avatar, Button, Empty, Screen, timeAgo } from "../../components/ui";
-import { colors } from "../../theme";
-import type { Circle, Message } from "../../types";
+import { colors, radius } from "../../theme";
+import type { ChatSummary, Circle } from "../../types";
 
-const preview = (m: Message | undefined) => !m ? t("No messages yet") : m.text ?? (m.audioUrl ? "🎤 Voice note" : "📷 Photo");
+const preview = (l: ChatSummary["last"]) => !l ? t("No messages yet") : l.kind === "voice" ? "🎤 " + t("Voice note") : l.kind === "photo" ? "📷 " + t("Photo") : l.kind === "location" ? "📍 " + t("Location") : l.text ?? "";
 
 function RoundButton({ icon, label, onPress, soft }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; soft?: boolean }) {
   return (
@@ -24,14 +26,25 @@ function RoundButton({ icon, label, onPress, soft }: { icon: keyof typeof Ionico
   );
 }
 
-/** The first tab: your family chats, with who has a status on top. */
+/** The first tab: the family map, who has a status, and your chats with unread counts. */
 export default function Chats() {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const circles = useQuery({ queryKey: ["circles"], queryFn: () => get<Circle[]>("/circles") });
-  const list = circles.data ?? [];
-  const last = useQueries({ queries: list.map(c => ({ queryKey: ["chat-last", c.id], queryFn: () => get<Message[]>(`/circles/${c.id}/messages`), staleTime: 30_000 })) });
-  const rows = list.map((c, i) => ({ c, m: last[i]?.data?.at(-1) }))
-    .sort((a, b) => (b.m ? Date.parse(b.m.createdAt) : 0) - (a.m ? Date.parse(a.m.createdAt) : 0));
+  const summary = useQuery({ queryKey: ["chats"], queryFn: () => get<ChatSummary[]>("/chats/summary") });
+  // Fresh counts when you come back to this tab, and the moment a message arrives.
+  useFocusEffect(useCallback(() => { void qc.invalidateQueries({ queryKey: ["chats"] }); }, [qc]));
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    const on = () => { void qc.invalidateQueries({ queryKey: ["chats"] }); };
+    socket.on("message", on); socket.on("messageDeleted", on);
+    return () => { socket.off("message", on); socket.off("messageDeleted", on); };
+  }, [qc]);
+
+  const by = new Map((summary.data ?? []).map(s => [s.circleId, s]));
+  const rows = (circles.data ?? []).map(c => ({ c, s: by.get(c.id) }))
+    .sort((a, b) => (b.s?.last ? Date.parse(b.s.last.createdAt) : 0) - (a.s?.last ? Date.parse(a.s.last.createdAt) : 0));
 
   return (
     <Screen tab>
@@ -39,7 +52,7 @@ export default function Chats() {
         data={rows}
         keyExtractor={r => r.c.id}
         refreshing={circles.isRefetching}
-        onRefresh={() => { void circles.refetch(); }}
+        onRefresh={() => { void circles.refetch(); void summary.refetch(); }}
         ListHeaderComponent={
           <View>
             <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 10 }}>
@@ -49,6 +62,15 @@ export default function Chats() {
               <RoundButton icon="create-outline" label={t("New chat")} onPress={() => router.push("/circles")} soft />
             </View>
             <SosBanner />
+            <Pressable onPress={() => { haptic.tap(); router.push("/safety"); }} accessibilityRole="button" accessibilityLabel={t("Family map")}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 20, marginTop: 12, padding: 14, borderRadius: radius.xl, backgroundColor: "#E4F6EC", opacity: pressed ? 0.8 : 1 })}>
+              <Ionicons name="location" size={26} color="#18B26B" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: "800", fontSize: 16 }}>{t("Family map")}</Text>
+                <Text style={{ color: colors.muted, fontSize: 13, marginTop: 1 }}>{t("See where everyone is and share your location")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+            </Pressable>
             <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, marginTop: 14, marginBottom: 2 }}>
               <Text style={{ flex: 1, fontSize: 20, fontWeight: "800" }}>{t("Status")}</Text>
               <Pressable onPress={() => router.push("/moments")} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: "700", fontSize: 15 }}>{t("See all")} →</Text></Pressable>
@@ -57,13 +79,15 @@ export default function Chats() {
             <View style={{ height: 8 }} />
           </View>
         }
-        renderItem={({ item: { c, m } }) => {
+        renderItem={({ item: { c, s } }) => {
           const two = c.members.length === 2;
           const other = two ? c.members.find(x => x.id !== user?.id) : null;
           const name = other?.name ?? c.name;
+          const unread = s?.unread ?? 0;
+          const last = s?.last ?? null;
           return (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 20 }}>
-              <Pressable onPress={() => { haptic.tap(); router.push(`/chat/${c.id}`); }} accessibilityRole="button" accessibilityLabel={`${name}. ${preview(m)}`}
+              <Pressable onPress={() => { haptic.tap(); router.push(`/chat/${c.id}`); }} accessibilityRole="button" accessibilityLabel={`${name}. ${unread ? `${unread} unread. ` : ""}${preview(last)}`}
                 style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
               {other ? <Avatar uri={other.avatarUrl} name={other.name} size={64} /> : (
                 <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
@@ -73,9 +97,12 @@ export default function Chats() {
               <View style={{ flex: 1, borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 14, paddingTop: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <Text style={{ flex: 1, fontWeight: "800", fontSize: 18 }} numberOfLines={1}>{name}</Text>
-                  {m && <Text style={{ color: colors.faint, fontSize: 13 }}>{timeAgo(m.createdAt)}</Text>}
+                  {last && <Text style={{ color: unread ? colors.primary : colors.faint, fontSize: 13, fontWeight: unread ? "700" : "400" }}>{timeAgo(last.createdAt)}</Text>}
                 </View>
-                <Text style={{ color: colors.muted, fontSize: 15, marginTop: 3 }} numberOfLines={1}>{m && !two ? `${m.user.name.split(" ")[0]}: ${preview(m)}` : preview(m)}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 }}>
+                  <Text style={{ flex: 1, color: unread ? colors.text : colors.muted, fontWeight: unread ? "600" : "400", fontSize: 15 }} numberOfLines={1}>{last && !two && last.user.id !== user?.id ? `${last.user.name.split(" ")[0]}: ${preview(last)}` : last?.user.id === user?.id ? `${t("You")}: ${preview(last)}` : preview(last)}</Text>
+                  {unread > 0 && <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontWeight: "800", fontSize: 12 }}>{unread > 99 ? "99+" : unread}</Text></View>}
+                </View>
               </View>
               </Pressable>
               <Pressable onPress={() => { haptic.tap(); router.push(`/chat/${c.id}?photo=1`); }} accessibilityRole="button" accessibilityLabel={`${t("Send a photo to")} ${name}`} hitSlop={8}

@@ -1504,6 +1504,30 @@ async function main() {
   check("sleep is private to the person", (await call("GET", "/sleep", parent)).data.last === null);
   check("a night can be deleted", (await call("DELETE", `/sleep/${sl2.data.days[6].date}`, kid)).status === 204 && (await call("GET", "/sleep", kid)).data.avgMinutes === null);
 
+  // ---- chat: unread, location, replies
+  section = "chat";
+  const chat0 = await call("GET", "/chats/summary", mom.token);
+  const chat0f = chat0.data.find((c: any) => c.circleId === family.id);
+  await call("POST", `/circles/${family.id}/read`, mom.token);
+  const loc = await call("POST", `/circles/${family.id}/messages`, t, { lat: 28.61, lng: 77.21 });
+  check("a location can be shared in chat", loc.status === 201 && loc.data.lat === 28.61 && loc.data.lng === 77.21, loc.data);
+  check("lat without lng is refused", (await call("POST", `/circles/${family.id}/messages`, t, { lat: 28.61 })).status === 400);
+  check("an out of range pin is refused", (await call("POST", `/circles/${family.id}/messages`, t, { lat: 200, lng: 10 })).status === 400);
+  const rep = await call("POST", `/circles/${family.id}/messages`, mom.token, { text: "On my way", replyToId: loc.data.id });
+  check("a reply carries the message it answers", rep.status === 201 && rep.data.replyTo?.id === loc.data.id && rep.data.replyTo.lat === 28.61, rep.data);
+  check("replying to a message from another chat is refused", (await call("POST", `/circles/${family.id}/messages`, mom.token, { text: "x", replyToId: "nope" })).status === 400);
+  const hist = await call("GET", `/circles/${family.id}/messages`, t);
+  check("history includes the reply link", hist.data.some((m: any) => m.id === rep.data.id && m.replyTo?.id === loc.data.id));
+  const chat1 = (await call("GET", "/chats/summary", t)).data.find((c: any) => c.circleId === family.id);
+  check("the chat list shows the last message and unread count", !!chat0f && chat1.last?.text === "On my way" && chat1.unread >= 1, chat1);
+  await call("POST", `/circles/${family.id}/read`, t);
+  const chat2 = (await call("GET", "/chats/summary", t)).data.find((c: any) => c.circleId === family.id);
+  check("reading a chat clears its badge", chat2.unread === 0, chat2);
+  await call("POST", `/circles/${family.id}/read`, mom.token);
+  await call("POST", `/circles/${family.id}/messages`, mom.token, { text: "my own message" });
+  check("your own messages never count as unread", (await call("GET", "/chats/summary", mom.token)).data.find((c: any) => c.circleId === family.id).unread === 0);
+  check("an outsider can't mark someone else's chat read", (await call("POST", `/circles/${family.id}/read`, outsider)).status === 403);
+
   // ---- Family expense split ----
   section = "split";
   const spMod = await import("./routes/split");
