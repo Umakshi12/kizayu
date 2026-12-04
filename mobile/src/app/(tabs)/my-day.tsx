@@ -6,9 +6,15 @@ import { showAlert } from "../../alert";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post } from "../../api";
-import { HabitsSection } from "../../components/Habits";
-import { Button, Card, Empty, ErrorView, Field, GradientCard, Header, IconButton, IconName, IconTile, Loading, Pill, Screen, SectionHeader, fmtWhen } from "../../components/ui";
-import { colors, gradients, radius } from "../../theme";
+import { router } from "expo-router";
+import { useAuth } from "../../auth";
+import { useUi } from "../../uiPrefs";
+import { useNotifications } from "../../hooks";
+import { Logo } from "../../components/Logo";
+import { APP_NAME } from "../../config";
+import { HabitsCard } from "../../components/Habits";
+import { Avatar, Button, Card, Empty, ErrorView, Field, IconButton, IconName, IconTile, Loading, Pill, Screen, fmtWhen } from "../../components/ui";
+import { colors, gradients, radius, shadow } from "../../theme";
 import { haptic } from "../../haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import type { Appointment, Task } from "../../types";
@@ -23,35 +29,20 @@ const TASK_ICONS: Record<string, { name: IconName; color: string; bg: string }> 
   check: { name: "checkmark-circle", color: colors.primary, bg: colors.primarySoft },
 };
 
-const dayLabels = () => Array.from({ length: 5 }, (_, i) => {
-  const d = new Date(); d.setDate(d.getDate() + i);
-  return { key: d.toDateString(), dow: d.toLocaleDateString(undefined, { weekday: "short" }), num: d.getDate(), date: d };
-});
-
-function TaskRow({ task, onDone, busy }: { task: Task; onDone: () => void; busy: boolean }) {
-  const ic = TASK_ICONS[task.icon] ?? TASK_ICONS.check;
-  const sub = task.targetCount > 1 ? `${task.subtitle ?? "Today"} • ${task.doneCount}/${task.targetCount}` : task.subtitle;
+function TaskRow({ task, onDone, busy, last }: { task: Task; onDone: () => void; busy: boolean; last: boolean }) {
+  const pill = task.targetCount > 1 ? `${task.doneCount}/${task.targetCount}` : task.dueTime;
   return (
-    <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10, paddingVertical: 14 }}>
-      {task.done ? (
-        <Ionicons name="checkmark-circle" size={32} color={colors.success} accessibilityLabel="Done" />
-      ) : (
-        <Pressable onPress={onDone} disabled={busy} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: false, busy }} accessibilityLabel={`Mark ${task.title} done`}
-          style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.faint, alignItems: "center", justifyContent: "center", opacity: busy ? 0.4 : 1 }}>
-          {busy && <Ionicons name="ellipsis-horizontal" size={14} color={colors.primary} />}
-        </Pressable>
-      )}
-      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: ic.bg, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={ic.name} size={22} color={ic.color} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text, textDecorationLine: task.done ? "line-through" : "none" }}>{task.title}</Text>
-        {sub ? <Text style={{ color: colors.muted, marginTop: 2 }}>{sub}</Text> : null}
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.faint} />
-    </Card>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
+      <Pressable onPress={task.done ? undefined : onDone} disabled={busy || task.done} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: task.done, busy }} accessibilityLabel={task.done ? `${task.title}, done` : `Mark ${task.title} done`}
+        style={{ width: 28, height: 28, borderRadius: 14, borderWidth: task.done ? 0 : 2, borderColor: colors.faint, backgroundColor: task.done ? colors.primary : "transparent", alignItems: "center", justifyContent: "center", opacity: busy ? 0.4 : 1 }}>
+        {task.done ? <Ionicons name="checkmark" size={18} color="#fff" /> : busy ? <Ionicons name="ellipsis-horizontal" size={14} color={colors.primary} /> : null}
+      </Pressable>
+      <Text style={{ flex: 1, fontSize: 16, fontWeight: "600", color: task.done ? colors.muted : colors.text, textDecorationLine: task.done ? "line-through" : "none" }} numberOfLines={2}>{task.title}</Text>
+      {!!pill && <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}><Text style={{ color: colors.primary, fontSize: 12, fontWeight: "700" }}>{pill}</Text></View>}
+    </View>
   );
 }
+
 
 function AddTaskModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const qc = useQueryClient();
@@ -144,79 +135,131 @@ function AddAppointmentModal({ visible, onClose }: { visible: boolean; onClose: 
   );
 }
 
+const greeting = () => { const hr = new Date().getHours(); return t(hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening"); };
+
 export default function MyDay() {
   const qc = useQueryClient();
-  const days = useMemo(dayLabels, []);
-  const [selected, setSelected] = useState(days[0].key);
+  const { user } = useAuth();
+  const { prefs } = useUi();
+  const n = useNotifications();
   const [adding, setAdding] = useState(false);
   const [addingAppt, setAddingAppt] = useState(false);
 
   const tasks = useQuery({ queryKey: ["tasks"], queryFn: () => get<{ items: Task[]; remaining: number }>("/tasks") });
   const appts = useQuery({ queryKey: ["appointments"], queryFn: () => get<Appointment[]>("/appointments") });
+  const today = useQuery({ queryKey: ["home-today"], queryFn: () => get<{ items: { kind: string; id: string; title: string; at: string | null; done: boolean }[] }>("/home/today"), enabled: prefs.role === "student" });
   const done = useMutation({
     mutationFn: (id: string) => post(`/tasks/${id}/done`),
     onSuccess: () => { haptic.success(); qc.invalidateQueries({ queryKey: ["tasks"] }); qc.invalidateQueries({ queryKey: ["pulse"] }); },
     onError: e => showAlert("Couldn't update task", e instanceof Error ? e.message : "Try again"),
   });
 
-  const isToday = selected === days[0].key;
-  const upcoming = (appts.data ?? []).filter(a => isToday || new Date(a.startsAt).toDateString() === selected);
+  const upcoming = (appts.data ?? []).slice(0, 2);
   const total = tasks.data?.items.length ?? 0;
   const finished = total - (tasks.data?.remaining ?? 0);
   const pct = total ? finished / total : 0;
+  const nextClass = (today.data?.items ?? []).find(i => i.kind === "class" && !i.done);
+  const card = { padding: 16, marginBottom: 14 };
 
   return (
     <Screen tab>
-      <Header title="My Day" subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-        right={<IconButton icon="add" label="Add task" tint={colors.primary} onPress={() => setAdding(true)} />} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.xl, padding: 16, borderWidth: 1, borderColor: colors.hairline }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.warnSoft, alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name={new Date().getHours() < 17 ? "sunny" : "moon"} size={32} color={colors.warn} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 21, fontWeight: "800" }}>{new Date().getHours() < 12 ? t("Good morning") : new Date().getHours() < 17 ? t("Good afternoon") : t("Good evening")}!</Text>
-              <Text style={{ color: colors.muted, marginTop: 2 }}>{total && finished > 0 ? (finished === total ? "All done for today. Well done!" : `${finished} of ${total} done. Keep going.`) : t("A productive day starts with small steps!")}</Text>
-            </View>
-            {total > 0 && <Text style={{ fontWeight: "800", fontSize: 18, color: colors.primary }}>{Math.round(pct * 100)}%</Text>}
-          </View>
-          {total > 0 && <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.card, marginTop: 14, overflow: "hidden" }}>
-            <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
-          </View>}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 96 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 10 }}>
+          <Logo size={38} />
+          <Text style={{ flex: 1, fontSize: 24, fontWeight: "800", letterSpacing: -0.4 }}>{APP_NAME}</Text>
+          <IconButton icon="search" label={t("Search")} onPress={() => router.push("/search")} />
+          <IconButton icon="notifications-outline" label={n.data?.unread ? `${t("Notifications")}, ${n.data.unread}` : t("Notifications")} badge={n.data?.unread} onPress={() => router.push("/notifications")} />
+          <Pressable onPress={() => router.navigate("/profile")} accessibilityLabel={t("Your profile")}><Avatar uri={user?.avatarUrl} name={user?.name} size={42} /></Pressable>
         </View>
-
-        <SectionHeader title={t("Today's Tasks")} action={tasks.data?.items.length ? `${tasks.data.remaining} left` : undefined} />
-        {tasks.isLoading ? <Loading rows={2} /> : tasks.error ? <ErrorView error={tasks.error} onRetry={() => tasks.refetch()} /> :
-          !isToday ? <Card><Empty compact icon="repeat" text="Tasks repeat every day. Switch to today to check them off." /></Card> :
-          tasks.data!.items.length === 0 ? <Card><Empty compact icon="checkbox-outline" title="No tasks yet" text="Add medicines, water, a walk or anything you want to remember." actionLabel="Add a task" onAction={() => setAdding(true)} /></Card> :
-          tasks.data!.items.map(t => (
-            <TaskRow key={t.id} task={t} onDone={() => done.mutate(t.id)} busy={done.isPending && done.variables === t.id} />
-          ))}
-
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.primarySoft, marginBottom: 6 }}>
-          <Ionicons name="moon" size={30} color={colors.primary} />
+        <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginTop: 14, marginBottom: 16, gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "800", fontSize: 15 }}>{t("Evening Reminder")}</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, marginTop: 1 }}>{t("Relax and unwind")}</Text>
+            <Text style={{ fontSize: 30, fontWeight: "800", letterSpacing: -0.6, lineHeight: 36 }}>{greeting()},{"\n"}{user?.name.split(" ")[0]}!</Text>
+            <Text style={{ color: colors.muted, marginTop: 6 }}>{t("Let's make today count")} ✨</Text>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
+            <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+            <Text style={{ fontWeight: "700", fontSize: 13 }}>{new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</Text>
           </View>
         </View>
 
-        <HabitsSection />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, marginBottom: 14, borderRadius: radius.xl, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.hairline }}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name={total && finished === total ? "trophy" : "flag"} size={28} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 18, fontWeight: "800" }}>{total === 0 ? "Plan your day" : finished === total ? "All done. Well done!" : finished > 0 ? "You're on track!" : "Let's get started"}</Text>
+            <Text style={{ color: colors.muted, marginTop: 2 }}>{total === 0 ? "Add your first task" : `${finished} of ${total} tasks completed`}</Text>
+            {total > 0 && <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.card, marginTop: 10, overflow: "hidden" }}>
+              <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+            </View>}
+          </View>
+        </View>
 
-        <SectionHeader title="Upcoming" action="Add" onAction={() => setAddingAppt(true)} />
-        {appts.isLoading ? <Loading rows={1} /> : upcoming.length === 0 ? (
-          <Card><Empty compact icon="calendar-outline" title="Nothing scheduled" text="Add a doctor visit or a family call so everyone stays in the loop." /></Card>
-        ) : upcoming.map(a => (
-          <Card key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 }}>
-            <IconTile icon={a.kind === "call" ? "call" : a.kind === "doctor" ? "medical" : "calendar"} gradient={a.kind === "call" ? gradients.success : a.kind === "doctor" ? gradients.primary : gradients.sunrise} size={44} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "700" }}>{a.title}</Text>
-              <Text style={{ color: colors.muted, marginTop: 2, fontSize: 13 }}>{fmtWhen(a.startsAt)}</Text>
+        <Card style={card}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}>
+            <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+            <Text style={{ flex: 1, fontSize: 18, fontWeight: "800" }}>{t("Today's Tasks")}</Text>
+            {!!total && <Text style={{ color: colors.muted, fontWeight: "600" }}>{tasks.data!.remaining} left</Text>}
+          </View>
+          {tasks.isLoading ? <Loading rows={2} /> : tasks.error ? <ErrorView error={tasks.error} onRetry={() => tasks.refetch()} /> :
+            total === 0 ? <Empty compact icon="checkbox-outline" title="No tasks yet" text="Add medicines, water, a walk or anything you want to remember." /> :
+            tasks.data!.items.map((tk, i, arr) => <TaskRow key={tk.id} task={tk} last={i === arr.length - 1} onDone={() => done.mutate(tk.id)} busy={done.isPending && done.variables === tk.id} />)}
+          <Pressable onPress={() => { haptic.tap(); setAdding(true); }} accessibilityRole="button" accessibilityLabel="Add task"
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: colors.primarySoft, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="add" size={22} color={colors.primary} />
+            <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 16 }}>Add Task</Text>
+          </Pressable>
+        </Card>
+
+        <HabitsCard />
+
+        {prefs.role === "student" && (
+          <Card style={{ ...card, backgroundColor: "#F1EDFF" }} onPress={() => router.push("/study")}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <Ionicons name="school" size={24} color="#6C4DE6" />
+              <Text style={{ fontSize: 18, fontWeight: "800" }}>Study Plan</Text>
+              <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: "#E0D8FF" }}><Text style={{ color: "#6C4DE6", fontSize: 11, fontWeight: "700" }}>For Students</Text></View>
+              <View style={{ flex: 1 }} />
+              <Text style={{ color: colors.primary, fontWeight: "700" }}>See details →</Text>
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={2}>{nextClass ? `Today: ${nextClass.title}` : "No class planned for today"}</Text>
+                <Text style={{ color: colors.muted, marginTop: 3 }}>{nextClass?.at ? new Date(nextClass.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "Add your timetable to see it here"}</Text>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: "#E0D8FF" }}>
+                <Ionicons name="play" size={16} color="#6C4DE6" /><Text style={{ color: "#6C4DE6", fontWeight: "800" }}>Start</Text>
+              </View>
             </View>
           </Card>
-        ))}
+        )}
+
+        <Card style={card}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 }}>
+            <Ionicons name="calendar" size={22} color={colors.primary} />
+            <Text style={{ flex: 1, fontSize: 18, fontWeight: "800" }}>Upcoming</Text>
+            <Pressable onPress={() => setAddingAppt(true)} hitSlop={8} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: "700" }}>Add +</Text></Pressable>
+          </View>
+          {appts.isLoading ? <Loading rows={1} /> : upcoming.length === 0 ? (
+            <Empty compact icon="calendar-outline" title="Nothing scheduled" text="Add a doctor visit or a family call so everyone stays in the loop." />
+          ) : (
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              {upcoming.map(a => (
+                <View key={a.id} style={{ flex: 1, gap: 8 }}>
+                  <IconTile icon={a.kind === "call" ? "call" : a.kind === "doctor" ? "medical" : "calendar"} gradient={a.kind === "call" ? gradients.success : a.kind === "doctor" ? gradients.primary : gradients.sunrise} size={40} />
+                  <Text style={{ fontWeight: "700" }} numberOfLines={2}>{a.title}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>{fmtWhen(a.startsAt)}</Text>
+                </View>
+              ))}
+              {upcoming.length === 1 && <View style={{ flex: 1 }} />}
+            </View>
+          )}
+        </Card>
       </ScrollView>
+      <Pressable onPress={() => { haptic.tap(); setAdding(true); }} accessibilityRole="button" accessibilityLabel="Add task"
+        style={({ pressed }) => ({ position: "absolute", right: 18, bottom: 18, width: 58, height: 58, borderRadius: 29, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1, ...shadow })}>
+        <Ionicons name="add" size={32} color="#fff" />
+      </Pressable>
       <AddTaskModal visible={adding} onClose={() => setAdding(false)} />
       <AddAppointmentModal visible={addingAppt} onClose={() => setAddingAppt(false)} />
     </Screen>

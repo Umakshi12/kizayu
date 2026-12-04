@@ -10,6 +10,7 @@ import { t } from "../ui";
 import { colors, radius } from "../theme";
 import type { Habit } from "../types";
 import { Backdrop } from "./Sheets";
+import { Ring } from "./Ring";
 import { Text } from "./Text";
 import { Button, Card, Empty, Field, IconName, IconTile, Loading, SectionHeader } from "./ui";
 
@@ -205,6 +206,70 @@ export function HabitsSection() {
           <Button title="Add a habit" icon="add" variant="soft" size="sm" onPress={() => edit(null)} style={{ alignSelf: "flex-start" }} />
         </>
       )}
+      <HabitSheet habit={editing} visible={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+const RING_COLORS = ["#2D9CDB", "#18B26B", "#7C5CFF", "#E0559A"];
+
+function HabitRing({ h, color, onEdit }: { h: Habit; color: string; onEdit: () => void }) {
+  const qc = useQueryClient();
+  const tick = useMutation({
+    mutationFn: (undo: boolean) => post<Habit>(`/habits/${h.id}/check`, { undo }),
+    onSuccess: (fresh, undo) => {
+      if (!undo && fresh.doneToday) haptic.success(); else haptic.tap();
+      qc.setQueryData<Habit[]>(["habits"], old => old?.map(x => x.id === fresh.id ? fresh : x));
+      qc.invalidateQueries({ queryKey: ["fitness", "summary"] });
+    },
+    onError: e => showError("Couldn't update habit", e),
+  });
+  const pct = h.doneToday ? 1 : Math.min(1, h.todayCount / Math.max(1, h.target));
+  const sub = h.doneToday ? "Done" : h.target > 1 ? `${h.todayCount} / ${h.target}` : "Not yet";
+  return (
+    <Pressable onPress={() => tick.mutate(h.doneToday)} onLongPress={onEdit} disabled={tick.isPending} accessibilityRole="button"
+      accessibilityLabel={`${h.title}, ${sub}. ${h.doneToday ? "Tap to undo" : "Tap to add one"}. Hold to edit`} style={{ flex: 1, alignItems: "center", opacity: tick.isPending ? 0.6 : 1 }}>
+      <Ring size={72} width={6} pct={pct} color={h.doneToday ? colors.success : color} track={colors.border}>
+        <Ionicons name={h.doneToday ? "checkmark" : (h.icon as IconName)} size={28} color={h.doneToday ? colors.success : color} />
+      </Ring>
+      <Text style={{ fontWeight: "700", fontSize: 12, marginTop: 8, textAlign: "center" }} numberOfLines={1}>{h.title}</Text>
+      <Text style={{ color: h.doneToday ? colors.success : colors.muted, fontSize: 12, marginTop: 1 }} numberOfLines={1}>{sub}</Text>
+    </Pressable>
+  );
+}
+
+/** Habits as a row of progress rings (My Day). Tap a ring to tick it, hold to edit, "See all" for streaks and the full list. */
+export function HabitsCard() {
+  const habits = useQuery({ queryKey: ["habits"], queryFn: () => get<Habit[]>("/habits") });
+  const [editing, setEditing] = useState<Habit | null>(null);
+  const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
+  const list = habits.data ?? [];
+  const due = list.filter(h => h.dueToday !== false);
+  const edit = (h: Habit | null) => { setEditing(h); setOpen(true); };
+  return (
+    <>
+      <Card style={{ padding: 16, marginBottom: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14 }}>
+          <Ionicons name="stats-chart" size={22} color={colors.primary} />
+          <Text style={{ flex: 1, fontSize: 18, fontWeight: "800" }}>{t("Habits")}</Text>
+          {list.length > 0 && <Pressable onPress={() => setAll(!all)} hitSlop={8} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: "700" }}>{all ? "Show less" : "See all →"}</Text></Pressable>}
+        </View>
+        {habits.isLoading ? <Loading rows={1} /> : list.length === 0 ? (
+          <Empty compact icon="flame-outline" title="Build a daily habit" text="Drink water, walk, read, call family. Tick it off each day and grow your streak." actionLabel="Add a habit" onAction={() => edit(null)} />
+        ) : (
+          <>
+            {due.length === 0 ? <Text style={{ color: colors.muted }}>Nothing due today. Enjoy the rest.</Text> : (
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {due.slice(0, 4).map((h, i) => <HabitRing key={h.id} h={h} color={RING_COLORS[i % RING_COLORS.length]} onEdit={() => edit(h)} />)}
+                {due.length < 4 && Array.from({ length: 4 - Math.min(4, due.length) }, (_, i) => <View key={`s${i}`} style={{ flex: 1 }} />)}
+              </View>
+            )}
+            {all && <View style={{ marginTop: 16 }}>{list.map(h => <HabitRow key={h.id} h={h} onEdit={() => edit(h)} />)}</View>}
+            <Button title="Add a habit" icon="add" variant="soft" size="sm" onPress={() => edit(null)} style={{ alignSelf: "flex-start", marginTop: 14 }} />
+          </>
+        )}
+      </Card>
       <HabitSheet habit={editing} visible={open} onClose={() => setOpen(false)} />
     </>
   );
