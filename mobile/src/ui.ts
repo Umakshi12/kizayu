@@ -111,5 +111,6 @@ Object.assign(HI, {
   "Complete your profile": "अपनी प्रोफ़ाइल पूरी करें", "Save profile": "प्रोफ़ाइल सहेजें", "Sex": "लिंग", "Female": "महिला", "Male": "पुरुष", "Other": "अन्य", "Height": "कद", "Weight": "वज़न",
   "Care and safety": "देखभाल और सुरक्षा", "More": "और", "Moments": "पल", "Start a walk or run": "सैर या दौड़ शुरू करें",
   "Keep going, you're doing great": "ऐसे ही चलते रहिए, आप बहुत अच्छा कर रहे हैं",
+  "Drink Water": "पानी पिएँ", "Log Activity": "गतिविधि जोड़ें", "Track Medicines": "दवाइयाँ", "Health Insights": "सेहत की झलक", "Goal reached!": "लक्ष्य पूरा!", "Let's get moving": "चलिए चलें", "A slower day": "आज थोड़ा धीमा दिन", "You're on track!": "आप सही राह पर हैं!", "View details": "विवरण देखें", "Take care, you're doing great today": "ख़याल रखिए, आप आज बहुत अच्छा कर रहे हैं", "You walked {n} steps today.": "आज आप {n} कदम चले।", "Track a walk to see how your day compares.": "सैर शुरू करें और देखें आपका दिन कैसा रहा।",
   "How often": "कितनी बार", "Daily": "रोज़", "Weekly": "हफ़्ते में", "Custom": "अपनी पसंद",
 });
