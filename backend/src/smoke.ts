@@ -1461,6 +1461,33 @@ async function main() {
   check("a scan needs a real photo", (await call("POST", "/expenses/scan", kid, { data: "x".repeat(200) })).status === 400);
   exM.setOcrForTests(async () => { throw new Error("ocr down"); });
   check("if reading fails, the user is asked to type it", (await call("POST", "/expenses/scan", kid, { data: scanPng })).status === 502);
+  // ---- food diary
+  section = "food";
+  const fv = await import("./services/foodvision");
+  check("a reply with extra words around the JSON still parses", fv.parseGuess('Sure! {"name":"Paneer bowl","kcal":420,"proteinG":28,"carbsG":40,"fatG":18} Enjoy')?.kcal === 420);
+  check("a non-food photo or nonsense gives no guess", fv.parseGuess('{"notFood":true}') === null && fv.parseGuess("no idea") === null && fv.parseGuess('{"name":"x","kcal":99999}') === null);
+  const oldUrl = process.env.BUDDY_API_URL; delete process.env.BUDDY_API_URL;
+  check("without a model the scan says it isn't set up (typing still works)", (await call("POST", "/food/scan", kid, { data: scanPng })).data?.configured === false);
+  process.env.BUDDY_API_URL = "http://model.test";
+  fv.setFoodVisionForTests(async () => ({ name: "Paneer bowl", kcal: 420, proteinG: 28, carbsG: 40, fatG: 18 }));
+  const fs1 = await call("POST", "/food/scan", kid, { data: scanPng });
+  check("a photo scan returns an estimate", fs1.status === 200 && fs1.data.found === true && fs1.data.kcal === 420 && fs1.data.name === "Paneer bowl", fs1.data);
+  check("a scan needs a real photo", (await call("POST", "/food/scan", kid, { data: "x".repeat(200) })).status === 400);
+  fv.setFoodVisionForTests(async () => null);
+  check("a photo that isn't food says nothing was found", (await call("POST", "/food/scan", kid, { data: scanPng })).data.found === false);
+  fv.setFoodVisionForTests(async () => { throw new Error("model down"); });
+  check("if the model is down, the user is asked to type it", (await call("POST", "/food/scan", kid, { data: scanPng })).status === 502);
+  if (oldUrl === undefined) delete process.env.BUDDY_API_URL; else process.env.BUDDY_API_URL = oldUrl;
+  const fl1 = await call("POST", "/food", kid, { name: "Paneer bowl", kcal: 420, proteinG: 28, meal: "lunch", estimated: true });
+  const fl2 = await call("POST", "/food", kid, { name: "Banana", kcal: 90, meal: "snack" });
+  check("meals can be logged", fl1.status === 201 && fl2.status === 201);
+  const fday = await call("GET", "/food", kid);
+  check("the day shows meals and totals", fday.data.items.length === 2 && fday.data.totals.kcal === 510 && fday.data.totals.proteinG === 28, fday.data);
+  check("nobody else sees my food", (await call("GET", "/food", outsider)).data.items.length === 0);
+  check("bad meals are refused", (await call("POST", "/food", kid, { name: "x", kcal: 0, meal: "lunch" })).status === 400 && (await call("POST", "/food", kid, { name: "x", kcal: 100, meal: "brunch" })).status === 400);
+  check("recent days group the meals for the vault", (await call("GET", "/food/recent", kid)).data[0]?.totals.kcal === 510);
+  check("someone else can't delete my meal", (await call("DELETE", `/food/${fl1.data.id}`, outsider)).status === 404);
+  check("I can delete my meal", (await call("DELETE", `/food/${fl1.data.id}`, kid)).status === 204 && (await call("GET", "/food", kid)).data.totals.kcal === 90);
   await prisma.expense.deleteMany({ where: { userId: kidId } });
   await prisma.recurringExpense.deleteMany({ where: { userId: kidId } });
 

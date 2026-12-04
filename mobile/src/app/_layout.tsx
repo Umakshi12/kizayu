@@ -108,6 +108,8 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="care-tips" />
           <Stack.Screen name="family" />
           <Stack.Screen name="more" />
+          <Stack.Screen name="food" />
+          <Stack.Screen name="food-add" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="moments" />
           <Stack.Screen name="brain" />
           <Stack.Screen name="brain-play" options={{ gestureEnabled: false }} />

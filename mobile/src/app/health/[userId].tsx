@@ -10,10 +10,12 @@ import { get, post } from "../../api";
 import { useAuth } from "../../auth";
 import { Avatar, Button, Card, Empty, ErrorView, Field, Header, IconName, Loading, Screen, SectionHeader, fmtWhen, Pill } from "../../components/ui";
 import { colors, radius } from "../../theme";
-import type { HealthOverview, HealthRecord, Vital } from "../../types";
+import { MealRow } from "../food";
+import type { FoodDay, HealthOverview, HealthRecord, Vital } from "../../types";
+const fmtDay = (ymd: string) => new Date(`${ymd}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 import { Backdrop } from "../../components/Sheets";
 
-type Tab = "Overview" | "History" | "Reports";
+type Tab = "Overview" | "History" | "Reports" | "Food";
 const VITALS: Record<Vital["type"], { label: string; unit: string; icon: IconName; color: string; placeholder: string }> = {
   heart_rate: { label: "Heart Rate", unit: "bpm", icon: "heart", color: colors.danger, placeholder: "72" },
   bp: { label: "BP", unit: "mmHg", icon: "water", color: "#1E9BF0", placeholder: "120/80" },
@@ -85,6 +87,7 @@ export default function HealthVault() {
 
   const overview = useQuery({ queryKey: ["health", userId], queryFn: () => get<HealthOverview>(`/health/${userId}`) });
   const history = useQuery({ queryKey: ["health", userId, "vitals"], enabled: tab === "History", queryFn: () => get<Vital[]>(`/health/${userId}/vitals`) });
+  const food = useQuery({ queryKey: ["food", "recent"], enabled: tab === "Food" && mine, queryFn: () => get<FoodDay[]>("/food/recent") });
   const records = useQuery({ queryKey: ["health", userId, "records"], enabled: tab === "Reports", queryFn: () => get<HealthRecord[]>(`/health/${userId}/records`) });
   const take = useMutation({
     mutationFn: (id: string) => post(`/health/medications/${id}/take`),
@@ -109,7 +112,7 @@ export default function HealthVault() {
           </View>
 
           <View style={{ flexDirection: "row", backgroundColor: colors.card, borderRadius: radius.pill, padding: 4 }}>
-            {(["Overview", "History", "Reports"] as Tab[]).map(t => (
+            {((mine ? ["Overview", "History", "Reports", "Food"] : ["Overview", "History", "Reports"]) as Tab[]).map(t => (
               <Pressable key={t} onPress={() => setTab(t)} style={{ flex: 1, paddingVertical: 8, alignItems: "center", borderRadius: radius.pill, backgroundColor: tab === t ? colors.primarySoft : "transparent" }}>
                 <Text style={{ fontWeight: "700", color: tab === t ? colors.primary : colors.muted }}>{t}</Text>
               </Pressable>
@@ -172,6 +175,21 @@ export default function HealthVault() {
                   <Ionicons name={VITALS[v.type].icon} size={22} color={VITALS[v.type].color} />
                   <Text style={{ flex: 1, fontWeight: "700", color: colors.text }}>{VITALS[v.type].label}: {v.value} {v.unit}</Text>
                   <Text style={{ color: colors.muted, fontSize: 12 }}>{fmtWhen(v.recordedAt)}</Text>
+                </Card>
+              ))}
+            </>
+          )}
+
+          {tab === "Food" && mine && (
+            <>
+              <SectionHeader title="Food diary" action="Log food" onAction={() => router.push("/food-add")} />
+              {food.isLoading ? <Loading /> : (food.data?.length ?? 0) === 0 ? <Empty text="No meals logged in the last two weeks." /> : food.data!.map(dayRow => (
+                <Card key={dayRow.date} style={{ marginBottom: 10, paddingHorizontal: 14, paddingVertical: 6 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", paddingTop: 6 }}>
+                    <Text style={{ flex: 1, fontWeight: "800" }}>{fmtDay(dayRow.date)}</Text>
+                    <Text style={{ fontWeight: "800", color: "#F2711C" }}>{dayRow.totals.kcal} kcal</Text>
+                  </View>
+                  {dayRow.items.map(f => <MealRow key={f.id} f={f} />)}
                 </Card>
               ))}
             </>

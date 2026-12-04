@@ -57,6 +57,7 @@ model User {
   nudgeDate     String?              // last local day the evening "still pending" nudge was sent
   memoryDate    String?              // last local day an "on this day" nudge was sent
   habits        Habit[]
+  foodLogs      FoodLog[]
   brainResults  BrainResult[]
   brainShare    Boolean  @default(false) // show my brain streak to my circles
   subjects      Subject[]
@@ -908,4 +909,21 @@ model SplitSettlement {
   createdAt   DateTime @default(now())
   circle      Circle   @relation(fields: [circleId], references: [id], onDelete: Cascade)
   @@index([circleId])
+}
+
+// ---------------------------------------------------------------- food diary (private to each person)
+model FoodLog {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  kcal      Int
+  proteinG  Int?
+  carbsG    Int?
+  fatG      Int?
+  meal      String   // breakfast | lunch | dinner | snack
+  date      String   // the user's local day, "YYYY-MM-DD"
+  estimated Boolean  @default(false) // true when the numbers came from a photo estimate
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, date])
 }

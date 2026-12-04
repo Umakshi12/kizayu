@@ -15,7 +15,7 @@ import { Logo } from "../../components/Logo";
 import { APP_NAME } from "../../config";
 import { useNotifications } from "../../hooks";
 import { colors, radius, shadow } from "../../theme";
-import type { FitnessSummary, Habit } from "../../types";
+import type { FitnessSummary, FoodDay, Habit } from "../../types";
 
 const STEP_GOAL = 8000;
 const TEAL = "#17B8A6";
@@ -123,11 +123,45 @@ function ActionTile({ icon, tint, bg, label, caption, onPress }: { icon: IconNam
   );
 }
 
+function FoodToday() {
+  const q = useQuery({ queryKey: ["food", "today"], queryFn: () => get<FoodDay>("/food") });
+  const items = q.data?.items ?? [];
+  const last = items.at(-1);
+  return (
+    <View style={{ marginTop: 14, padding: 14, borderRadius: radius.xl, backgroundColor: "#FFF2E8" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
+        <Ionicons name="restaurant" size={22} color="#8A4B2A" />
+        <Text style={{ flex: 1, fontWeight: "800", fontSize: 18, marginLeft: 8 }}>{t("Food Today")}</Text>
+        <Pressable onPress={() => router.push("/food")} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: "700" }}>{t("View all")} →</Text></Pressable>
+      </View>
+      <Pressable onPress={() => router.push(last ? "/food" : "/food-add")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: "#FFE0C7", alignItems: "center", justifyContent: "center" }}><Ionicons name={last ? "fast-food" : "camera"} size={26} color="#F2711C" /></View>
+        <View style={{ flex: 1 }}>
+          {last ? (
+            <>
+              <Text style={{ fontWeight: "800", fontSize: 16 }} numberOfLines={1}>{last.name}</Text>
+              <Text style={{ color: colors.muted, marginTop: 2 }}>{last.kcal} kcal{last.proteinG != null ? ` • ${last.proteinG}g ${t("protein")}` : ""}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>{t("Today")}: {q.data?.totals.kcal} kcal</Text>
+            </>
+          ) : (
+            <>
+              <Text style={{ fontWeight: "800", fontSize: 16 }}>{t("Log your first meal")}</Text>
+              <Text style={{ color: colors.muted, marginTop: 2 }}>{t("Snap your plate for a rough calorie estimate")}</Text>
+            </>
+          )}
+        </View>
+        {last && <View style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DDF5E7", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 16 }}><Ionicons name="checkmark-circle" size={16} color={colors.success} /><Text style={{ color: colors.successText, fontWeight: "700", fontSize: 12 }}>{t("In Health Vault")}</Text></View>}
+      </Pressable>
+    </View>
+  );
+}
+
 function QuickActions({ medsDue }: { medsDue: number }) {
   const w = useWater();
   return (
-    <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
-      <ActionTile icon="water" tint="#2D7FF9" bg="#E3EEFF" label={t("Drink Water")} caption={`${w.count}/${w.target}`} onPress={() => { if (!w.done && !w.add.isPending) w.add.mutate(); }} />
+    <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}>
+      <ActionTile icon="camera" tint="#2D7FF9" bg="#E3EEFF" label={t("Log Food")} caption={t("Scan")} onPress={() => router.push("/food-add")} />
+      <ActionTile icon="water" tint="#1E9BF0" bg="#E1F2FD" label={t("Drink Water")} caption={`${w.count}/${w.target}`} onPress={() => { if (!w.done && !w.add.isPending) w.add.mutate(); }} />
       <ActionTile icon="walk" tint="#17B8A6" bg="#E2F6F3" label={t("Log Activity")} onPress={() => router.push("/fitness")} />
       <ActionTile icon="medkit" tint="#6C63FF" bg="#ECEBFF" label={t("Track Medicines")} caption={medsDue ? t("{n} due today", { n: medsDue }) : t("All taken")} onPress={() => router.push("/health/me")} />
     </View>
@@ -237,6 +271,7 @@ export default function Health() {
         <Text style={{ color: colors.muted, marginTop: 6, marginBottom: 16 }}>{t("Take care, you're doing great today")} 💜</Text>
 
         <SummaryCard />
+        <FoodToday />
         <QuickActions medsDue={medsDue} />
         <Insights />
 

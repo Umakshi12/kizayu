@@ -188,3 +188,11 @@ export interface SplitBoard {
   bills: { id: string; title: string; amount: number; date: string; paidBy: PublicUser; createdById: string; myShare: number; people: number }[];
   settlements: { id: string; from: PublicUser; to: PublicUser; amount: number; createdAt: string }[];
 }
+
+
+// ---- food diary
+export type Meal = "breakfast" | "lunch" | "dinner" | "snack";
+export interface FoodItem { id: string; name: string; kcal: number; proteinG: number | null; carbsG: number | null; fatG: number | null; meal: Meal; date: string; estimated: boolean; createdAt: string }
+export interface FoodTotals { kcal: number; proteinG: number; carbsG: number; fatG: number }
+export interface FoodDay { date: string; items: FoodItem[]; totals: FoodTotals }
+export interface FoodScan { configured: boolean; found: boolean; name?: string; kcal?: number; proteinG?: number | null; carbsG?: number | null; fatG?: number | null }

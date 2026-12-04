@@ -37,6 +37,7 @@ import { buddyRouter } from "./routes/buddy";
 import { meetingsPublicRouter, meetingsRouter } from "./routes/meetings";
 import { homeRouter } from "./routes/home";
 import { expensesPublicRouter, expensesRouter } from "./routes/expenses";
+import { foodRouter } from "./routes/food";
 import { okRouter } from "./routes/okcheck";
 import { splitRouter } from "./routes/split";
 import { UPLOAD_DIR } from "./services/storage";
@@ -72,7 +73,7 @@ export function createApp() {
 
   app.use(requireAuth);
   app.use(circlesRouter, socialRouter, dayRouter, healthRouter, doctorsRouter, gamesRouter, chatRouter, safetyRouter,
-    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter, meetingsRouter, homeRouter, expensesRouter, okRouter, splitRouter);
+    notificationsRouter, premiumRouter, supportRouter, moderationRouter, listsRouter, emergencyRouter, sosRouter, activitiesRouter, prefsRouter, habitsRouter, checkinsRouter, eventsRouter, challengesRouter, choresRouter, albumsRouter, brainRouter, studyRouter, buddyRouter, meetingsRouter, homeRouter, expensesRouter, okRouter, splitRouter, foodRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
   app.use(errorHandler);
