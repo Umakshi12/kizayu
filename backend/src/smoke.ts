@@ -1491,6 +1491,19 @@ async function main() {
   await prisma.expense.deleteMany({ where: { userId: kidId } });
   await prisma.recurringExpense.deleteMany({ where: { userId: kidId } });
 
+  // ---- sleep log
+  section = "sleep";
+  const sl0 = await call("GET", "/sleep", kid);
+  check("no sleep logged yet gives seven empty days", sl0.status === 200 && sl0.data.days.length === 7 && sl0.data.days.every((d: any) => d.minutes === null) && sl0.data.avgMinutes === null, sl0.data);
+  const sl1 = await call("POST", "/sleep", kid, { minutes: 450, quality: 4 });
+  check("a night can be logged", sl1.status === 201 && sl1.data.minutes === 450 && sl1.data.quality === 4, sl1.data);
+  await call("POST", "/sleep", kid, { minutes: 420 });
+  const sl2 = await call("GET", "/sleep", kid);
+  check("logging the same morning again replaces it", sl2.data.days[6].minutes === 420 && sl2.data.days[6].quality === null && sl2.data.avgMinutes === 420 && sl2.data.last.minutes === 420, sl2.data);
+  check("bad sleep entries are refused", (await call("POST", "/sleep", kid, { minutes: 5 })).status === 400 && (await call("POST", "/sleep", kid, { minutes: 2000 })).status === 400 && (await call("POST", "/sleep", kid, { minutes: 400, date: "2999-01-01" })).status === 400 && (await call("POST", "/sleep", kid, { minutes: 400, quality: 9 })).status === 400);
+  check("sleep is private to the person", (await call("GET", "/sleep", parent)).data.last === null);
+  check("a night can be deleted", (await call("DELETE", `/sleep/${sl2.data.days[6].date}`, kid)).status === 204 && (await call("GET", "/sleep", kid)).data.avgMinutes === null);
+
   // ---- Family expense split ----
   section = "split";
   const spMod = await import("./routes/split");

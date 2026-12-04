@@ -58,6 +58,7 @@ model User {
   memoryDate    String?              // last local day an "on this day" nudge was sent
   habits        Habit[]
   foodLogs      FoodLog[]
+  sleepLogs     SleepLog[]
   brainResults  BrainResult[]
   brainShare    Boolean  @default(false) // show my brain streak to my circles
   subjects      Subject[]
@@ -926,4 +927,17 @@ model FoodLog {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, date])
+}
+
+/// One night's sleep, typed in by the person. One row per user per morning date.
+model SleepLog {
+  id        String   @id @default(cuid())
+  userId    String
+  date      String // "YYYY-MM-DD", the morning they woke up
+  minutes   Int
+  quality   Int? // 1 to 5
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
 }

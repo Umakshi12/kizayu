@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../api";
 import { useAuth } from "../auth";
@@ -11,43 +10,69 @@ import { fmtDuration, fmtKm, fmtPace, kindInfo } from "../fitness";
 import { Text } from "../components/Text";
 import { ChallengesSection } from "../components/Challenges";
 import { Avatar, Button, Card, Empty, ErrorView, Header, IconTile, Loading, Pill, Screen, SectionHeader, timeAgo } from "../components/ui";
-import { colors, glow, gradients, radius } from "../theme";
+import { Ring } from "../components/Ring";
+import { colors, gradients } from "../theme";
 import type { Circle, FeedWorkout, FitnessSummary, LeaderRow } from "../types";
 
 const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 const MEDAL = ["#FFC845", "#B8C4CE", "#D9965B"];
 
+const GOAL = 8000;
 function Hero({ s }: { s: FitnessSummary }) {
   const max = Math.max(1000, ...s.days.map(d => d.distanceM));
+  const td = s.today;
   return (
-    <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: 18, ...glow }}>
-      <Text style={{ color: "rgba(255,255,255,0.75)", fontWeight: "700", letterSpacing: 1, fontSize: 12 }}>LAST 7 DAYS</Text>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6, marginTop: 4 }}>
-        <Text style={{ color: "#fff", fontSize: 46, fontWeight: "800", letterSpacing: -1 }}>{(s.week.distanceM / 1000).toFixed(1)}</Text>
-        <Text style={{ color: "rgba(255,255,255,0.8)", fontWeight: "700", marginBottom: 10 }}>km</Text>
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: 64, marginTop: 8 }}>
-        {s.days.map((d, i) => {
-          const isToday = i === 6;
-          return (
-            <View key={d.date} style={{ flex: 1, alignItems: "center", gap: 6 }}>
-              <View style={{ flex: 1, justifyContent: "flex-end", width: "100%" }}>
-                <View style={{ width: "100%", height: Math.max(4, (d.distanceM / max) * 44), borderRadius: 4, backgroundColor: isToday ? "#fff" : "rgba(255,255,255,0.35)" }} />
-              </View>
-              <Text style={{ color: isToday ? "#fff" : "rgba(255,255,255,0.6)", fontSize: 11, fontWeight: "700" }}>{DAY[new Date(`${d.date}T12:00:00`).getDay()]}</Text>
+    <View>
+      <Card style={{ padding: 16, marginBottom: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Ring size={128} width={11} pct={td.steps / GOAL} color="#18B26B" track="#DDF3E8">
+            <Ionicons name="walk" size={22} color="#18B26B" />
+            <Text style={{ fontSize: 24, fontWeight: "800", letterSpacing: -0.5 }}>{td.steps.toLocaleString()}</Text>
+            <Text style={{ color: colors.muted, fontSize: 11 }}>/ {GOAL.toLocaleString()} steps</Text>
+          </Ring>
+          <View style={{ flex: 1, paddingLeft: 18, gap: 14 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Ionicons name="flame" size={26} color="#F5742A" />
+              <View><Text style={{ fontSize: 20, fontWeight: "800" }}>{td.calories}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>kcal burned</Text></View>
             </View>
-          );
-        })}
-      </View>
-      <View style={{ flexDirection: "row", marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)" }}>
-        {[["Workouts", String(s.week.count)], ["Active", fmtDuration(s.week.durationSec)], ["Calories", String(s.week.calories)], ["Est. steps", s.week.steps.toLocaleString()]].map(([k, v]) => (
-          <View key={k} style={{ flex: 1 }}>
-            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>{v}</Text>
-            <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 11, fontWeight: "600", marginTop: 1 }}>{k}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Ionicons name="location" size={26} color="#2D7FF9" />
+              <View><Text style={{ fontSize: 20, fontWeight: "800" }}>{(td.distanceM / 1000).toFixed(1)}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>km today</Text></View>
+            </View>
           </View>
-        ))}
-      </View>
-    </LinearGradient>
+        </View>
+        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 12 }}>Steps are estimated from your tracked walks, runs and rides.</Text>
+      </Card>
+
+      <Card style={{ padding: 16 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 }}>
+          <Ionicons name="stats-chart" size={22} color={colors.primary} />
+          <Text style={{ flex: 1, fontSize: 18, fontWeight: "800" }}>Weekly activity</Text>
+          <Text style={{ color: colors.muted, fontWeight: "600" }}>{(s.week.distanceM / 1000).toFixed(1)} km</Text>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: 90 }}>
+          {s.days.map((d, i) => {
+            const isToday = i === 6;
+            return (
+              <View key={d.date} style={{ flex: 1, alignItems: "center", gap: 6 }}>
+                <View style={{ flex: 1, justifyContent: "flex-end", width: "100%" }}>
+                  <View style={{ width: "100%", height: Math.max(6, (d.distanceM / max) * 66), borderRadius: 6, backgroundColor: isToday ? "#18B26B" : "#BFE9D3" }} />
+                </View>
+                <Text style={{ color: isToday ? colors.text : colors.muted, fontSize: 11, fontWeight: "700" }}>{DAY[new Date(`${d.date}T12:00:00`).getDay()]}</Text>
+              </View>
+            );
+          })}
+        </View>
+        <View style={{ flexDirection: "row", marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+          {[["Workouts", String(s.week.count)], ["Active", fmtDuration(s.week.durationSec)], ["Calories", String(s.week.calories)], ["Est. steps", s.week.steps.toLocaleString()]].map(([k, v]) => (
+            <View key={k} style={{ flex: 1 }}>
+              <Text style={{ fontWeight: "800", fontSize: 16 }}>{v}</Text>
+              <Text style={{ color: colors.muted, fontSize: 11, fontWeight: "600", marginTop: 1 }}>{k}</Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+    </View>
   );
 }
 
@@ -89,7 +114,7 @@ export default function Fitness() {
 
   return (
     <Screen>
-      <Header title="Fitness" subtitle="Walks, runs and rides" back />
+      <Header title="Activity" subtitle="Walks, runs and rides" back />
       {summary.isLoading ? <Loading /> : summary.error ? <ErrorView error={summary.error} onRetry={() => summary.refetch()} /> : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, maxWidth: 560, width: "100%", alignSelf: "center" }}>
           <Hero s={summary.data!} />

@@ -196,3 +196,6 @@ export interface FoodItem { id: string; name: string; kcal: number; proteinG: nu
 export interface FoodTotals { kcal: number; proteinG: number; carbsG: number; fatG: number }
 export interface FoodDay { date: string; items: FoodItem[]; totals: FoodTotals }
 export interface FoodScan { configured: boolean; found: boolean; name?: string; kcal?: number; proteinG?: number | null; carbsG?: number | null; fatG?: number | null }
+
+export interface SleepWeek { days: { date: string; minutes: number | null; quality: number | null }[]; avgMinutes: number | null; last: { date: string; minutes: number; quality: number | null } | null }
+export interface Body { gender: string | null; heightCm: number | null; weightKg: number | null }

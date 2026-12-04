@@ -254,6 +254,14 @@ export default function Health() {
         <SummaryCard />
         <FoodToday />
         <QuickActions medsDue={medsDue} />
+
+        <SectionHeader title={t("Track")} />
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <ActionTile icon="walk" tint="#18B26B" bg="#E4F6EC" label={t("Activity")} caption={t("Steps and workouts")} onPress={() => router.push("/fitness")} />
+          <ActionTile icon="water" tint="#2D9CDB" bg="#E3F1FB" label={t("Water")} caption={t("Glasses a day")} onPress={() => router.push("/water")} />
+          <ActionTile icon="moon" tint="#6C4DE6" bg="#EEE9FF" label={t("Sleep")} caption={t("Last night")} onPress={() => router.push("/sleep")} />
+          <ActionTile icon="body" tint="#E0559A" bg="#FDE8F2" label={t("Body")} caption={t("Weight, BP, pulse")} onPress={() => router.push("/body")} />
+        </View>
         <Insights />
 
         <BodyCard />
