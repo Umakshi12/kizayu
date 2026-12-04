@@ -8,7 +8,7 @@ export const circlesRouter = Router();
 
 circlesRouter.get("/circles", wrap(async (req, res) => {
   const circles = await prisma.circle.findMany({
-    where: { members: { some: { userId: req.userId } } },
+    where: { members: { some: { userId: req.userId } }, ...(req.query.direct === "1" ? {} : { type: { not: "Direct" } }) },
     include: { members: { include: { user: { select: publicUser } } } },
   });
   res.json(circles.map(c => ({

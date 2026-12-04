@@ -7,7 +7,7 @@ export interface Me extends PublicUser {
 }
 
 export interface Circle {
-  id: string; name: string; type: "Family" | "Friends" | "Relatives"; inviteCode: string;
+  id: string; name: string; type: "Family" | "Friends" | "Relatives" | "Direct"; inviteCode: string;
   members: (PublicUser & { role: string })[];
 }
 
@@ -45,7 +45,7 @@ export interface DoctorDetail {
 export interface Game { id: string; title: string; tagline: string; icon: string }
 export interface LeaderboardRow { rank: number; user: PublicUser; score: number }
 
-export interface Message { id: string; circleId: string; text: string | null; imageUrl: string | null; audioUrl?: string | null; audioSec?: number | null; lat?: number | null; lng?: number | null; replyTo?: MessageReply | null; createdAt: string; user: PublicUser }
+export interface Message { id: string; circleId: string; text: string | null; imageUrl: string | null; audioUrl?: string | null; audioSec?: number | null; lat?: number | null; lng?: number | null; replyTo?: MessageReply | null; reactions?: Reaction[]; createdAt: string; user: PublicUser }
 
 export interface SafetySettings { homeAlerts: boolean; sosAlert: boolean; shareJourney: boolean; sosRecording: boolean; homeLat: number | null; homeLng: number | null }
 export interface SharedLocation { user: PublicUser; lat: number; lng: number; label: string | null; updatedAt: string; sharingUntil: string }
@@ -201,4 +201,5 @@ export interface SleepWeek { days: { date: string; minutes: number | null; quali
 export interface Body { gender: string | null; heightCm: number | null; weightKg: number | null }
 
 export interface MessageReply { id: string; text: string | null; imageUrl: string | null; audioUrl: string | null; lat: number | null; user: { id: string; name: string } }
-export interface ChatSummary { circleId: string; unread: number; last: { id: string; kind: "text" | "voice" | "photo" | "location"; text: string | null; createdAt: string; user: { id: string; name: string } } | null }
+export interface Reaction { userId: string; emoji: string }
+export interface ChatSummary { circleId: string; unread: number; pinned: boolean; muted: boolean; last: { id: string; kind: "text" | "voice" | "photo" | "location"; text: string | null; createdAt: string; user: { id: string; name: string } } | null }

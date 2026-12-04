@@ -1,12 +1,14 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { get } from "../../api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { get, put } from "../../api";
 import { useAuth } from "../../auth";
 import { haptic } from "../../haptics";
 import { getSocket } from "../../realtime";
+import { usePresence } from "../../presence";
+import { ActionSheet } from "../../components/Sheets";
 import { t } from "../../ui";
 import { SosBanner } from "../../components/SosBanner";
 import { Stories } from "../../components/Stories";
@@ -30,7 +32,13 @@ function RoundButton({ icon, label, onPress, soft }: { icon: keyof typeof Ionico
 export default function Chats() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const circles = useQuery({ queryKey: ["circles"], queryFn: () => get<Circle[]>("/circles") });
+  const circles = useQuery({ queryKey: ["circles", "chat"], queryFn: () => get<Circle[]>("/circles?direct=1") });
+  const online = usePresence();
+  const [menuFor, setMenuFor] = useState<{ c: Circle; s?: ChatSummary } | null>(null);
+  const prefs = useMutation({
+    mutationFn: (v: { id: string; pinned?: boolean; muted?: boolean }) => put(`/circles/${v.id}/chat-prefs`, { pinned: v.pinned, muted: v.muted }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["chats"] }); },
+  });
   const summary = useQuery({ queryKey: ["chats"], queryFn: () => get<ChatSummary[]>("/chats/summary") });
   // Fresh counts when you come back to this tab, and the moment a message arrives.
   useFocusEffect(useCallback(() => { void qc.invalidateQueries({ queryKey: ["chats"] }); }, [qc]));
@@ -44,7 +52,7 @@ export default function Chats() {
 
   const by = new Map((summary.data ?? []).map(s => [s.circleId, s]));
   const rows = (circles.data ?? []).map(c => ({ c, s: by.get(c.id) }))
-    .sort((a, b) => (b.s?.last ? Date.parse(b.s.last.createdAt) : 0) - (a.s?.last ? Date.parse(a.s.last.createdAt) : 0));
+    .sort((a, b) => Number(!!b.s?.pinned) - Number(!!a.s?.pinned) || (b.s?.last ? Date.parse(b.s.last.createdAt) : 0) - (a.s?.last ? Date.parse(a.s.last.createdAt) : 0));
 
   return (
     <Screen tab>
@@ -59,7 +67,7 @@ export default function Chats() {
               <Text style={{ flex: 1, fontSize: 34, fontWeight: "800", letterSpacing: -0.8 }}>{t("Chats")}</Text>
               <RoundButton icon="person-add-outline" label={t("Invite family")} onPress={() => router.push("/circles")} />
               <RoundButton icon="search" label={t("Search")} onPress={() => router.push("/search")} />
-              <RoundButton icon="create-outline" label={t("New chat")} onPress={() => router.push("/circles")} soft />
+              <RoundButton icon="create-outline" label={t("New chat")} onPress={() => router.push("/new-chat")} soft />
             </View>
             <SosBanner />
             <Pressable onPress={() => { haptic.tap(); router.push("/safety"); }} accessibilityRole="button" accessibilityLabel={t("Family map")}
@@ -87,9 +95,9 @@ export default function Chats() {
           const last = s?.last ?? null;
           return (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 20 }}>
-              <Pressable onPress={() => { haptic.tap(); router.push(`/chat/${c.id}`); }} accessibilityRole="button" accessibilityLabel={`${name}. ${unread ? `${unread} unread. ` : ""}${preview(last)}`}
+              <Pressable onPress={() => { haptic.tap(); router.push(`/chat/${c.id}`); }} onLongPress={() => { haptic.tap(); setMenuFor({ c, s }); }} delayLongPress={350} accessibilityRole="button" accessibilityLabel={`${name}. ${unread ? `${unread} unread. ` : ""}${preview(last)}`}
                 style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
-              {other ? <Avatar uri={other.avatarUrl} name={other.name} size={64} /> : (
+              {other ? <View><Avatar uri={other.avatarUrl} name={other.name} size={64} />{online.has(other.id) && <View accessibilityLabel={t("Online")} style={{ position: "absolute", right: 1, bottom: 1, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.success, borderWidth: 2.5, borderColor: colors.bg }} />}</View> : (
                 <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
                   <Ionicons name="people" size={28} color={colors.primary} />
                 </View>
@@ -97,6 +105,8 @@ export default function Chats() {
               <View style={{ flex: 1, borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 14, paddingTop: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <Text style={{ flex: 1, fontWeight: "800", fontSize: 18 }} numberOfLines={1}>{name}</Text>
+                  {s?.pinned && <Ionicons name="pin" size={14} color={colors.faint} style={{ marginRight: 6 }} />}
+                  {s?.muted && <Ionicons name="notifications-off" size={14} color={colors.faint} style={{ marginRight: 6 }} />}
                   {last && <Text style={{ color: unread ? colors.primary : colors.faint, fontSize: 13, fontWeight: unread ? "700" : "400" }}>{timeAgo(last.createdAt)}</Text>}
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 }}>
@@ -120,6 +130,10 @@ export default function Chats() {
         )}
         contentContainerStyle={{ paddingBottom: 32 }}
       />
+      <ActionSheet visible={!!menuFor} actions={menuFor ? [
+        { label: menuFor.s?.pinned ? t("Unpin chat") : t("Pin chat"), icon: "pin-outline", onPress: () => prefs.mutate({ id: menuFor.c.id, pinned: !menuFor.s?.pinned }) },
+        { label: menuFor.s?.muted ? t("Unmute notifications") : t("Mute notifications"), icon: menuFor.s?.muted ? "notifications-outline" : "notifications-off-outline", onPress: () => prefs.mutate({ id: menuFor.c.id, muted: !menuFor.s?.muted }) },
+      ] : []} onClose={() => setMenuFor(null)} />
     </Screen>
   );
 }

@@ -1528,6 +1528,59 @@ async function main() {
   check("your own messages never count as unread", (await call("GET", "/chats/summary", mom.token)).data.find((c: any) => c.circleId === family.id).unread === 0);
   check("an outsider can't mark someone else's chat read", (await call("POST", `/circles/${family.id}/read`, outsider)).status === 403);
 
+  // ---- chat: private chats, groups, presence, typing, ticks, reactions, pin and mute
+  section = "chat2";
+  const dm = await call("POST", "/chats/direct", t, { userId: mom.user.id });
+  check("a private chat opens with someone in your circles", dm.status === 201 && !!dm.data.id, dm.data);
+  const dm2 = await call("POST", "/chats/direct", mom.token, { userId: (await call("GET", "/me", t)).data.id });
+  check("opening it again from the other side finds the same chat", dm2.status === 200 && dm2.data.id === dm.data.id, dm2.data);
+  check("you can't open a private chat with yourself or a stranger", (await call("POST", "/chats/direct", t, { userId: (await call("GET", "/me", t)).data.id })).status === 400 && (await call("POST", "/chats/direct", t, { userId: "nobody" })).status === 403);
+  const inDefault = (await call("GET", "/circles", t)).data.some((c: any) => c.id === dm.data.id);
+  const inChats = (await call("GET", "/circles?direct=1", t)).data.some((c: any) => c.id === dm.data.id);
+  check("private chats stay out of the circles list but show in Chats", !inDefault && inChats);
+  check("private chats are private to the two people", (await call("GET", `/circles/${dm.data.id}/messages`, outsider)).status === 403);
+  const dmMsg = await call("POST", `/circles/${dm.data.id}/messages`, t, { text: "just us" });
+  check("messages work in a private chat", dmMsg.status === 201);
+  const grp = await call("POST", "/chats/group", t, { name: "Weekend plan", memberIds: [mom.user.id] });
+  check("a group can be started with people from your circles", grp.status === 201 && !!grp.data.id, grp.data);
+  check("a group can't include strangers", (await call("POST", "/chats/group", t, { name: "x", memberIds: ["nobody"] })).status === 403);
+  const callInfo = await call("GET", `/circles/${dm.data.id}/call`, t);
+  check("the call button gets the other person's number (or none)", callInfo.status === 200 && callInfo.data.name === mom.user.name && (callInfo.data.phone === null || typeof callInfo.data.phone === "string"), callInfo.data);
+  check("no number is given out for a group chat", (await call("GET", `/circles/${family.id}/call`, t)).data.phone === null);
+
+  const sA = await connect(t), sB = await connect(mom.token);
+  const pres = await call("GET", "/presence", t);
+  check("people connected right now show as online", pres.data.online.includes(mom.user.id), pres.data);
+  const typed = new Promise<any>(r => sB.once("typing", r));
+  sA.emit("typing", { circleId: dm.data.id });
+  const tp: any = await Promise.race([typed, new Promise(r => setTimeout(() => r(null), 1500))]);
+  check("typing is relayed to the other person", tp?.circleId === dm.data.id && tp.userId === (await call("GET", "/me", t)).data.id, tp);
+  const gotRead = new Promise<any>(r => sA.once("read", r));
+  await call("POST", `/circles/${dm.data.id}/read`, mom.token);
+  const rd: any = await Promise.race([gotRead, new Promise(r => setTimeout(() => r(null), 1500))]);
+  check("a read is announced live for the seen ticks", rd?.userId === mom.user.id, rd);
+  const reads = await call("GET", `/circles/${dm.data.id}/reads`, t);
+  check("the chat tells you when others last read it", reads.data.length === 1 && reads.data[0].userId === mom.user.id && new Date(reads.data[0].lastReadAt) >= new Date(dmMsg.data.createdAt), reads.data);
+  const gotReact = new Promise<any>(r => sA.once("reaction", r));
+  const rx = await call("POST", `/messages/${dmMsg.data.id}/react`, mom.token, { emoji: "❤️" });
+  const rxe: any = await Promise.race([gotReact, new Promise(r => setTimeout(() => r(null), 1500))]);
+  check("a reaction is saved and shown live", rx.status === 200 && rx.data.reactions.length === 1 && rxe?.reactions?.[0]?.emoji === "❤️", rx.data);
+  await call("POST", `/messages/${dmMsg.data.id}/react`, mom.token, { emoji: "👍" });
+  check("reacting again replaces your reaction", (await call("GET", `/circles/${dm.data.id}/messages`, t)).data.find((m: any) => m.id === dmMsg.data.id).reactions.length === 1);
+  check("only the standard reactions are allowed", (await call("POST", `/messages/${dmMsg.data.id}/react`, mom.token, { emoji: "💩" })).status === 400);
+  check("outsiders can't react", (await call("POST", `/messages/${dmMsg.data.id}/react`, outsider, { emoji: "👍" })).status === 403);
+  await call("POST", `/messages/${dmMsg.data.id}/react`, mom.token, { emoji: null });
+  check("a reaction can be removed", (await call("GET", `/circles/${dm.data.id}/messages`, t)).data.find((m: any) => m.id === dmMsg.data.id).reactions.length === 0);
+  await call("PUT", `/circles/${dm.data.id}/chat-prefs`, t, { pinned: true, muted: true });
+  const chatSum = (await call("GET", "/chats/summary", t)).data.find((c: any) => c.circleId === dm.data.id);
+  check("pin and mute are saved for you only", chatSum.pinned === true && chatSum.muted === true && (await call("GET", "/chats/summary", mom.token)).data.find((c: any) => c.circleId === dm.data.id).pinned === false, chatSum);
+  const unreadBefore = (await call("GET", "/notifications", mom.token)).data.unread;
+  await call("PUT", `/circles/${dm.data.id}/chat-prefs`, mom.token, { muted: true });
+  await call("POST", `/circles/${dm.data.id}/messages`, t, { text: "shh" });
+  const unreadAfter = (await call("GET", "/notifications", mom.token)).data.unread;
+  check("a muted chat sends no notification", unreadAfter === unreadBefore, { unreadBefore, unreadAfter });
+  sA.close(); sB.close();
+
   // ---- Family expense split ----
   section = "split";
   const spMod = await import("./routes/split");

@@ -17,7 +17,11 @@ import { t } from "../../ui";
 import { VoicePlayer, VoiceRecorder } from "../../components/VoiceNote";
 import { Avatar, ErrorView, Loading, Screen } from "../../components/ui";
 import { colors, radius } from "../../theme";
-import type { Circle, Message, MessageReply } from "../../types";
+import { usePresence } from "../../presence";
+import { Backdrop } from "../../components/Sheets";
+import type { Circle, Message, MessageReply, Reaction } from "../../types";
+
+const EMOJI = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const URL_RE = /(https?:\/\/\S+)/;
@@ -39,7 +43,9 @@ function Quote({ r, mine }: { r: MessageReply; mine: boolean }) {
   );
 }
 
-function Bubble({ m, mine, showName, onMenu }: { m: Message; mine: boolean; showName: boolean; onMenu: () => void }) {
+function Bubble({ m, mine, showName, seen, me, onMenu, onReact }: { m: Message; mine: boolean; showName: boolean; seen: boolean; me: string; onMenu: () => void; onReact: (emoji: string | null) => void }) {
+  const groups = new Map<string, Reaction[]>();
+  for (const r of m.reactions ?? []) groups.set(r.emoji, [...(groups.get(r.emoji) ?? []), r]);
   const parts = (m.text ?? "").split(URL_RE);
   const fg = mine ? "#fff" : colors.text;
   const hasLoc = m.lat != null && m.lng != null;
@@ -69,8 +75,24 @@ function Bubble({ m, mine, showName, onMenu }: { m: Message; mine: boolean; show
                 : p)}
             </Text>
           ) : null}
-          <Text style={{ fontSize: 11, color: mine ? "rgba(255,255,255,0.75)" : colors.faint, alignSelf: "flex-end", marginTop: 2 }}>{time(m.createdAt)}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 4, marginTop: 2 }}>
+            <Text style={{ fontSize: 11, color: mine ? "rgba(255,255,255,0.75)" : colors.faint }}>{time(m.createdAt)}</Text>
+            {mine && <Ionicons name={seen ? "checkmark-done" : "checkmark"} size={15} color={seen ? "#7CE0FF" : "rgba(255,255,255,0.75)"} accessibilityLabel={seen ? t("Seen") : t("Sent")} />}
+          </View>
         </View>
+        {groups.size > 0 && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: -6, marginLeft: 8, alignSelf: mine ? "flex-end" : "flex-start" }}>
+            {[...groups].map(([emoji, list]) => {
+              const mineOn = list.some(r => r.userId === me);
+              return (
+                <Pressable key={emoji} onPress={() => onReact(mineOn ? null : emoji)} accessibilityRole="button" accessibilityLabel={`${emoji} ${list.length}`}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 12, backgroundColor: mineOn ? colors.primarySoft : colors.card, borderWidth: 1, borderColor: mineOn ? colors.primary : colors.border }}>
+                  <Text style={{ fontSize: 13 }}>{emoji}</Text>{list.length > 1 && <Text style={{ fontSize: 12, color: colors.muted, fontWeight: "700" }}>{list.length}</Text>}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -100,15 +122,24 @@ export default function Chat() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState("");
+  const [reads, setReads] = useState<Record<string, number>>({});
+  const [typing, setTyping] = useState<string | null>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingSent = useRef(0);
+  const [reactFor, setReactFor] = useState<Message | null>(null);
+  const online = usePresence();
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: () => get<{ user: { id: string } }[]>("/blocks") });
   const blockedRef = useRef(new Set<string>());
   blockedRef.current = new Set((blocks.data ?? []).map(b => b.user.id));
 
-  const circles = useQuery({ queryKey: ["circles"], queryFn: () => get<Circle[]>("/circles") });
+  const circles = useQuery({ queryKey: ["circles", "chat"], queryFn: () => get<Circle[]>("/circles?direct=1") });
   const circle = circles.data?.find(c => c.id === circleId);
   const history = useQuery({ queryKey: ["messages", circleId], queryFn: () => get<Message[]>(`/circles/${circleId}/messages`), gcTime: 0 });
 
   useEffect(() => { if (history.data) setMessages(history.data); }, [history.data]);
+  useEffect(() => {
+    get<{ userId: string; lastReadAt: string }[]>(`/circles/${circleId}/reads`).then(r => setReads(Object.fromEntries(r.map(x => [x.userId, Date.parse(x.lastReadAt)])))).catch(() => undefined);
+  }, [circleId]);
 
   // Clears this chat's unread badge on the Chats list. Runs when it opens, as messages arrive, and when you leave.
   const markRead = useCallback(() => { post(`/circles/${circleId}/read`).then(() => qc.invalidateQueries({ queryKey: ["chats"] })).catch(() => undefined); }, [circleId, qc]);
@@ -125,10 +156,17 @@ export default function Chat() {
       markRead();
     };
     const onDeleted = (e: { id: string }) => setMessages(prev => prev.filter(x => x.id !== e.id));
-    socket.on("message", onMessage);
-    socket.on("messageDeleted", onDeleted);
-    return () => { socket.off("message", onMessage); socket.off("messageDeleted", onDeleted); };
-  }, [circleId, qc, markRead]);
+    const onRead = (e: { circleId: string; userId: string; at: string }) => { if (e.circleId === circleId) setReads(prev => ({ ...prev, [e.userId]: Date.parse(e.at) })); };
+    const onReaction = (e: { messageId: string; circleId: string; reactions: Reaction[] }) => { if (e.circleId === circleId) setMessages(prev => prev.map(x => x.id === e.messageId ? { ...x, reactions: e.reactions } : x)); };
+    const onTyping = (e: { circleId: string; userId: string; name: string }) => {
+      if (e.circleId !== circleId || e.userId === user?.id) return;
+      setTyping(e.name.split(" ")[0]);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      typingTimer.current = setTimeout(() => setTyping(null), 3500);
+    };
+    socket.on("message", onMessage); socket.on("messageDeleted", onDeleted); socket.on("read", onRead); socket.on("reaction", onReaction); socket.on("typing", onTyping);
+    return () => { socket.off("message", onMessage); socket.off("messageDeleted", onDeleted); socket.off("read", onRead); socket.off("reaction", onReaction); socket.off("typing", onTyping); if (typingTimer.current) clearTimeout(typingTimer.current); };
+  }, [circleId, qc, markRead, user?.id]);
 
   const send = useCallback(async (body: { text?: string; imageUrl?: string; audioUrl?: string; audioSec?: number; lat?: number; lng?: number }) => {
     setSending(true);
@@ -140,8 +178,26 @@ export default function Chat() {
     finally { setSending(false); }
   }, [circleId, replyTo]);
 
+  const react = (m: Message, emoji: string | null) => {
+    post<{ reactions: Reaction[] }>(`/messages/${m.id}/react`, { emoji })
+      .then(r => setMessages(prev => prev.map(x => x.id === m.id ? { ...x, reactions: r.reactions } : x)))
+      .catch(e => showError("Couldn't react", e));
+  };
+  const onType = (v: string) => {
+    setText(v);
+    const now = Date.now();
+    if (v && now - lastTypingSent.current > 2000) { lastTypingSent.current = now; getSocket()?.emit("typing", { circleId }); }
+  };
+  const callThem = async () => {
+    try {
+      const r = await get<{ name: string | null; phone: string | null }>(`/circles/${circleId}/call`);
+      if (!r.phone) { showAlert(t("No number yet"), `${r.name ?? t("They")} ${t("hasn't added a phone number to their account.")}`); return; }
+      await Linking.openURL(`tel:${r.phone}`);
+    } catch (e) { showError("Couldn't start the call", e); }
+  };
+
   const actionsFor = (m: Message): SheetAction[] => {
-    const base: SheetAction[] = [{ label: t("Reply"), icon: "return-up-back-outline", onPress: () => setReplyTo(m) }];
+    const base: SheetAction[] = [{ label: t("React"), icon: "happy-outline", onPress: () => setReactFor(m) }, { label: t("Reply"), icon: "return-up-back-outline", onPress: () => setReplyTo(m) }];
     if (m.text) base.push({ label: t("Copy"), icon: "copy-outline", onPress: () => { void Clipboard.setStringAsync(m.text ?? ""); haptic.success(); } });
     return base.concat(m.user.id === user?.id
       ? [{ label: "Delete message", icon: "trash-outline", destructive: true, onPress: () => {
@@ -188,7 +244,8 @@ export default function Chat() {
 
   const other = circle && circle.members.length === 2 ? circle.members.find(x => x.id !== user?.id) : null;
   const title = other?.name ?? circle?.name ?? "Chat";
-  const sub = circle ? (circle.members.length === 2 ? t("Private chat") : circle.members.map(x => x.id === user?.id ? t("You") : x.name.split(" ")[0]).slice(0, 4).join(", ") + (circle.members.length > 4 ? ` +${circle.members.length - 4}` : "")) : "";
+  const otherOnline = !!other && online.has(other.id);
+  const sub = typing ? `${typing} ${t("is typing…")}` : other ? (otherOnline ? t("Online") : t("Private chat")) : circle ? (circle.members.length === 2 ? t("Private chat") : circle.members.map(x => x.id === user?.id ? t("You") : x.name.split(" ")[0]).slice(0, 4).join(", ") + (circle.members.length > 4 ? ` +${circle.members.length - 4}` : "")) : "";
 
   const attachActions: SheetAction[] = [
     { label: t("Take a photo"), icon: "camera-outline", onPress: () => void photoFrom("camera") },
@@ -205,13 +262,14 @@ export default function Chat() {
     <Screen>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.card }}>
         <TopButton icon="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
-        {other ? <Avatar uri={other.avatarUrl} name={other.name} size={40} /> : (
+        {other ? <View><Avatar uri={other.avatarUrl} name={other.name} size={40} />{otherOnline && <View style={{ position: "absolute", right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.success, borderWidth: 2, borderColor: colors.card }} />}</View> : (
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="people" size={20} color={colors.primary} /></View>
         )}
         <View style={{ flex: 1, marginLeft: 4 }}>
           <Text style={{ fontWeight: "800", fontSize: 17 }} numberOfLines={1}>{title}</Text>
-          {!!sub && <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>{sub}</Text>}
+          {!!sub && <Text style={{ color: typing || otherOnline ? colors.success : colors.muted, fontSize: 12, fontWeight: typing ? "700" : "400" }} numberOfLines={1}>{sub}</Text>}
         </View>
+        {!!other && <TopButton icon="call-outline" label={t("Call")} onPress={() => void callThem()} />}
         <TopButton icon="search" label={t("Search in chat")} active={searching} onPress={() => { setSearching(!searching); setQ(""); }} />
         <TopButton icon="location-outline" label={t("Share my location")} onPress={() => void shareLocation()} />
         <TopButton icon="ellipsis-vertical" label={t("More")} onPress={() => setMoreOpen(true)} />
@@ -234,7 +292,9 @@ export default function Chat() {
                 <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "700" }}>{item.day}</Text>
               </View>
             ) : (
-              <Bubble m={item.m} mine={item.m.user.id === user?.id} showName={item.showName} onMenu={() => setMenuFor(item.m)} />
+              <Bubble m={item.m} mine={item.m.user.id === user?.id} showName={item.showName} me={user?.id ?? ""} onReact={e => react(item.m, e)}
+                seen={circle ? circle.members.filter(x => x.id !== user?.id).length > 0 && circle.members.filter(x => x.id !== user?.id).every(x => (reads[x.id] ?? 0) >= Date.parse(item.m.createdAt)) : false}
+                onMenu={() => setMenuFor(item.m)} />
             )}
           />
         )}
@@ -252,7 +312,7 @@ export default function Chat() {
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="add" size={24} color={colors.primary} />
           </Pressable>
-          <TextInput value={text} onChangeText={setText} placeholder={t("Message")} placeholderTextColor={colors.muted} onSubmitEditing={submit} returnKeyType="send" maxLength={2000}
+          <TextInput value={text} onChangeText={onType} placeholder={t("Message")} placeholderTextColor={colors.muted} onSubmitEditing={submit} returnKeyType="send" maxLength={2000}
             style={{ flex: 1, backgroundColor: colors.bg, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16 }} />
           {text.trim()
             ? <Pressable onPress={submit} disabled={sending} accessibilityLabel="Send message" hitSlop={8}><Ionicons name="send" size={26} color={colors.primary} /></Pressable>
@@ -262,6 +322,17 @@ export default function Chat() {
       <ActionSheet visible={!!menuFor} actions={menuFor ? actionsFor(menuFor) : []} onClose={() => setMenuFor(null)} />
       <ActionSheet visible={attachOpen} title={t("Send")} actions={attachActions} onClose={() => setAttachOpen(false)} />
       <ActionSheet visible={moreOpen} actions={moreActions} onClose={() => setMoreOpen(false)} />
+      <Backdrop visible={!!reactFor} onClose={() => setReactFor(null)}>
+        <Text style={{ fontWeight: "800", fontSize: 17, marginBottom: 12, marginLeft: 4 }}>{t("React")}</Text>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", backgroundColor: colors.card, borderRadius: radius.xl, padding: 10 }}>
+          {EMOJI.map(e => (
+            <Pressable key={e} onPress={() => { const m = reactFor; setReactFor(null); if (m) react(m, e); }} accessibilityRole="button" accessibilityLabel={e}
+              style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.primarySoft : "transparent" })}>
+              <Text style={{ fontSize: 28 }}>{e}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Backdrop>
       <ReportSheet target={report} onClose={() => setReport(null)} />
     </Screen>
   );

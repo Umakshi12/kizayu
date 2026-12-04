@@ -59,6 +59,7 @@ model User {
   habits        Habit[]
   foodLogs      FoodLog[]
   sleepLogs     SleepLog[]
+  reactions     Reaction[]
   brainResults  BrainResult[]
   brainShare    Boolean  @default(false) // show my brain streak to my circles
   subjects      Subject[]
@@ -106,7 +107,7 @@ model VerificationCode {
 model Circle {
   id         String   @id @default(cuid())
   name       String
-  type       String   // Family | Friends | Relatives
+  type       String   // Family | Friends | Relatives | Direct (a private chat between two circle-mates)
   inviteCode String   @unique @default(cuid())
   createdAt  DateTime @default(now())
   members    CircleMember[]
@@ -129,6 +130,8 @@ model CircleMember {
   userId   String
   role     String @default("member") // owner | member
   lastReadAt DateTime @default(now()) // chat: messages after this are unread
+  pinned   Boolean @default(false) // chat pinned to the top of my list
+  muted    Boolean @default(false) // no notifications from this chat
   circle   Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([circleId, userId])
@@ -324,6 +327,7 @@ model Message {
   replyToId String?
   replyTo   Message? @relation("Replies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies   Message[] @relation("Replies")
+  reactions Reaction[]
   createdAt DateTime @default(now())
   circle    Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
   user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -946,4 +950,17 @@ model SleepLog {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
+}
+
+/// An emoji reaction on a chat message. One per person per message.
+model Reaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
 }
