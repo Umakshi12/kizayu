@@ -17,7 +17,7 @@ import { Avatar, Button, Card, Empty, ErrorView, Field, IconButton, IconName, Ic
 import { colors, gradients, radius, shadow } from "../../theme";
 import { haptic } from "../../haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import type { Appointment, Task } from "../../types";
+import type { Appointment, Fridge, Task } from "../../types";
 import { Backdrop } from "../../components/Sheets";
 import { t } from "../../ui";
 
@@ -147,6 +147,8 @@ export default function MyDay() {
 
   const tasks = useQuery({ queryKey: ["tasks"], queryFn: () => get<{ items: Task[]; remaining: number }>("/tasks") });
   const appts = useQuery({ queryKey: ["appointments"], queryFn: () => get<Appointment[]>("/appointments") });
+  const fridge = useQuery({ queryKey: ["fridge"], queryFn: () => get<Fridge>("/fridge") });
+  const fridgeSoon = (fridge.data?.items ?? []).filter(i => i.daysLeft <= 1).slice(0, 3);
   const today = useQuery({ queryKey: ["home-today"], queryFn: () => get<{ items: { kind: string; id: string; title: string; at: string | null; done: boolean }[] }>("/home/today"), enabled: prefs.role === "student" });
   const done = useMutation({
     mutationFn: (id: string) => post(`/tasks/${id}/done`),
@@ -159,11 +161,11 @@ export default function MyDay() {
   const finished = total - (tasks.data?.remaining ?? 0);
   const pct = total ? finished / total : 0;
   const nextClass = (today.data?.items ?? []).find(i => i.kind === "class" && !i.done);
-  const card = { padding: 16, marginBottom: 14 };
+  const card = { padding: 14, marginBottom: 12 };
 
   return (
     <Screen tab>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 96 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 10 }}>
           <Logo size={38} />
           <Text style={{ flex: 1, fontSize: 24, fontWeight: "800", letterSpacing: -0.4 }}>{APP_NAME}</Text>
@@ -173,7 +175,7 @@ export default function MyDay() {
         </View>
         <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginTop: 14, marginBottom: 16, gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 30, fontWeight: "800", letterSpacing: -0.6, lineHeight: 36 }}>{greeting()},{"\n"}{user?.name.split(" ")[0]}!</Text>
+            <Text style={{ fontSize: 28, fontWeight: "800", letterSpacing: -0.6, lineHeight: 34 }}>{greeting()},{"\n"}{user?.name.split(" ")[0]}!</Text>
             <Text style={{ color: colors.muted, marginTop: 6 }}>{t("Let's make today count")} ✨</Text>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
@@ -182,7 +184,7 @@ export default function MyDay() {
           </View>
         </View>
 
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, marginBottom: 14, borderRadius: radius.xl, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.hairline }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, marginBottom: 12, borderRadius: radius.lg, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.hairline }}>
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name={total && finished === total ? "trophy" : "flag"} size={28} color={colors.primary} />
           </View>
@@ -213,12 +215,24 @@ export default function MyDay() {
 
         <HabitsCard />
 
+        {fridgeSoon.length > 0 && (
+          <Card style={{ ...card, backgroundColor: "#FDE9E7", flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }} onPress={() => router.push("/fridge")}>
+            <Text style={{ fontSize: 26 }}>{fridgeSoon[0].emoji}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: "800", fontSize: 15 }}>{fridgeSoon.some(i => i.daysLeft <= 0) ? t("Eat these today") : t("Use these tomorrow")}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13, marginTop: 1 }} numberOfLines={1}>{fridgeSoon.map(i => i.name).join(", ")}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Card>
+        )}
+
         <View style={{ marginBottom: 12 }}>
           <Text style={{ fontSize: 18, fontWeight: "800", marginBottom: 10 }}>{t("Tools for you")}</Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
             {([
               ...(prefs.role === "student" ? [{ label: "Study Buddy", icon: "school" as IconName, tint: "#6C4DE6", bg: "#EEE9FF", href: "/buddy" }] : [{ label: "Ask Buddy", icon: "sparkles" as IconName, tint: "#6C4DE6", bg: "#EEE9FF", href: "/buddy" }]),
               { label: "Mind games", icon: "extension-puzzle" as IconName, tint: "#E0881A", bg: "#FFF1DC", href: "/brain" },
+              { label: "Fridge", icon: "nutrition" as IconName, tint: "#D9534F", bg: "#FDE9E7", href: "/fridge" },
               { label: "Money", icon: "wallet" as IconName, tint: "#18B26B", bg: "#E4F6EC", href: "/expenses" },
             ]).map(x => (
               <Pressable key={x.label} onPress={() => { haptic.tap(); router.push(x.href as never); }} accessibilityRole="button" accessibilityLabel={t(x.label)}
@@ -273,10 +287,6 @@ export default function MyDay() {
           )}
         </Card>
       </ScrollView>
-      <Pressable onPress={() => { haptic.tap(); setAdding(true); }} accessibilityRole="button" accessibilityLabel="Add task"
-        style={({ pressed }) => ({ position: "absolute", right: 18, bottom: 18, width: 58, height: 58, borderRadius: 29, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1, ...shadow })}>
-        <Ionicons name="add" size={32} color="#fff" />
-      </Pressable>
       <AddTaskModal visible={adding} onClose={() => setAdding(false)} />
       <AddAppointmentModal visible={addingAppt} onClose={() => setAddingAppt(false)} />
     </Screen>

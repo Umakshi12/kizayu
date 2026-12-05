@@ -1637,6 +1637,37 @@ async function main() {
   check("a voice note can't be absurdly long", (await call("POST", `/circles/${hub.id}/messages`, kid, { audioUrl: voiceUp.data.url, audioSec: 9999 })).status === 400);
   check("deleting a voice note works", (await call("DELETE", `/messages/${vm.data.id}`, kid)).status === 204);
 
+  // ---- Fridge: eat-by list and reminders ----
+  section = "fridge";
+  const frNow = new Date("2026-12-05T09:30:00Z"), frDay = "2026-12-05";
+  await prisma.user.update({ where: { id: kidId }, data: { tzOffsetMin: 0, fridgeAmDate: null, fridgePmDate: null } });
+  await prisma.pushToken.upsert({ where: { token: "ExponentPushToken[fridge-kid]" }, update: {}, create: { token: "ExponentPushToken[fridge-kid]", userId: kidId, platform: "android" } });
+  await prisma.fridgeItem.deleteMany({ where: { userId: kidId } });
+  const frBan = await call("POST", "/fridge", kid, { name: "Banana", qty: "6" });
+  check("a known fruit gets its usual shelf life", frBan.status === 201 && frBan.data.emoji === "🍌" && frBan.data.daysLeft === 4, frBan.data);
+  const frOwn = await call("POST", "/fridge", kid, { name: "Dragon fruit", days: 1 });
+  check("anything can be added with its own days", frOwn.status === 201 && frOwn.data.daysLeft === 1);
+  check("a past eat-by date is refused", (await call("POST", "/fridge", kid, { name: "Old", eatBy: "2020-01-01" })).status === 400);
+  const frList = await call("GET", "/fridge", kid);
+  check("soonest to spoil comes first", frList.data.items[0].name === "Dragon fruit" && frList.data.items.length === 2 && frList.data.shelf.length > 10);
+  check("nobody else sees my fridge", (await call("GET", "/fridge", outsider)).data.items.length === 0);
+  await prisma.fridgeItem.update({ where: { id: frOwn.data.id }, data: { eatBy: frDay } });
+  const frN0 = (await notesOf(kidId, "nudge")).length;
+  check("nothing is sent outside the reminder hours", (await sched.runFridgeReminders(new Date("2026-12-05T14:00:00Z"))) === 0);
+  check("the morning reminder goes out for what is due today", (await sched.runFridgeReminders(frNow)) >= 1);
+  const frNotes = await notesOf(kidId, "nudge");
+  check("it names the fruit", frNotes.length === frN0 + 1 && /dragon fruit/.test(frNotes[0].body), frNotes[0]);
+  check("only one morning reminder a day", (await sched.runFridgeReminders(frNow)) === 0);
+  check("the evening nudge repeats for what is still there", (await sched.runFridgeReminders(new Date("2026-12-05T19:00:00Z"))) >= 1);
+  check("the evening nudge is sent once", (await sched.runFridgeReminders(new Date("2026-12-05T19:10:00Z"))) === 0);
+  check("a wrong status is refused", (await call("PATCH", `/fridge/${frOwn.data.id}`, kid, { status: "lost" })).status === 400);
+  check("someone else can't change my item", (await call("PATCH", `/fridge/${frOwn.data.id}`, outsider, { status: "eaten" })).status === 404);
+  check("I can mark it eaten", (await call("PATCH", `/fridge/${frOwn.data.id}`, kid, { status: "eaten" })).status === 200);
+  check("tossed counts too", (await call("PATCH", `/fridge/${frBan.data.id}`, kid, { status: "tossed" })).status === 200);
+  const frAfter = await call("GET", "/fridge", kid);
+  check("done items leave the list and are counted", frAfter.data.items.length === 0 && frAfter.data.eaten === 1 && frAfter.data.tossed === 1, frAfter.data);
+  await prisma.fridgeItem.deleteMany({ where: { userId: kidId } });
+
   await prisma.circle.delete({ where: { id: hub.id } });
   section = "hub";
 

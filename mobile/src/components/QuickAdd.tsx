@@ -12,6 +12,8 @@ type Item = { label: string; icon: IconName; tint: string; bg: string; href: str
 const ITEMS: Item[] = [
   { label: "Photo", icon: "camera", tint: "#2D7FF9", bg: "#E3EEFF", href: "/camera" },
   { label: "Log food", icon: "restaurant", tint: "#E0881A", bg: "#FFF1DC", href: "/food-add" },
+  { label: "Fridge", icon: "nutrition", tint: "#D9534F", bg: "#FDE9E7", href: "/fridge" },
+  { label: "Water", icon: "water", tint: "#2D7FF9", bg: "#E3EEFF", href: "/water" },
   { label: "Expense", icon: "wallet", tint: "#18B26B", bg: "#E4F6EC", href: "/expense-add" },
   { label: "Task", icon: "checkbox", tint: "#6C4DE6", bg: "#EEE9FF", href: "/task-add" },
   { label: "Share location", icon: "location", tint: "#18B26B", bg: "#E4F6EC", href: "/safety" },

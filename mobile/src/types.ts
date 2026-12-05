@@ -197,6 +197,9 @@ export interface FoodTotals { kcal: number; proteinG: number; carbsG: number; fa
 export interface FoodDay { date: string; items: FoodItem[]; totals: FoodTotals }
 export interface FoodScan { configured: boolean; found: boolean; name?: string; kcal?: number; proteinG?: number | null; carbsG?: number | null; fatG?: number | null }
 
+export interface FridgeItem { id: string; name: string; emoji: string; qty: string | null; addedOn: string; eatBy: string; status: "fresh" | "eaten" | "tossed"; daysLeft: number }
+export interface Fridge { items: FridgeItem[]; eaten: number; tossed: number; shelf: { name: string; emoji: string; days: number }[] }
+
 export interface SleepWeek { days: { date: string; minutes: number | null; quality: number | null }[]; avgMinutes: number | null; last: { date: string; minutes: number; quality: number | null } | null }
 export interface Body { gender: string | null; heightCm: number | null; weightKg: number | null }
 

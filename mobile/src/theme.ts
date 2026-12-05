@@ -71,7 +71,7 @@ const DARK_GRADIENTS: typeof LIGHT_GRADIENTS = {
 };
 export const gradients = { ...LIGHT_GRADIENTS };
 
-export const radius = { xs: 8, sm: 12, md: 18, lg: 24, xl: 30, pill: 999 };
+export const radius = { xs: 6, sm: 10, md: 12, lg: 16, xl: 20, pill: 999 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
 export const fonts = {

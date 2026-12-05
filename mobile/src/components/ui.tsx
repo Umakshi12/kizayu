@@ -125,7 +125,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
   const fg = variant === "primary" || variant === "danger" ? "#fff" : variant === "light" ? colors.primaryDark : colors.primary;
   const grad = variant === "primary" ? gradients.primary : variant === "danger" ? gradients.danger : null;
   const bg = variant === "soft" ? colors.primarySoft : variant === "light" ? colors.card : "transparent";
-  const h = size === "sm" ? 38 : 52;
+  const h = size === "sm" ? 34 : 46;
   return (
     <Pressable
       onPress={() => { haptic.tap(); onPress(); }} disabled={disabled || loading} accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || loading) }}
@@ -283,18 +283,18 @@ export const fmtWhen = (iso: string) => {
 };
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12 },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 },
   headerTitle: { ...type.title, color: colors.text },
-  iconBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.hairline, ...shadow },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.hairline, ...shadow },
   badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: colors.card },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.hairline, ...shadow },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.hairline, ...shadow },
   orb: { position: "absolute", borderRadius: 999, backgroundColor: colors.card, opacity: 0.12 },
-  pill: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 9, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  pill: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 7, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   pillActive: { borderColor: "transparent" },
   dot: { position: "absolute", right: 0, bottom: 0, borderWidth: 2.5, borderColor: colors.card },
-  section: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 24, marginBottom: 12 },
+  section: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 18, marginBottom: 10 },
   sectionAction: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
   label: { ...type.label, color: colors.text, marginBottom: 8 },
-  input: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16 },
+  input: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 },
   inputFocused: { borderColor: colors.primary, backgroundColor: colors.inputFocus },
 });

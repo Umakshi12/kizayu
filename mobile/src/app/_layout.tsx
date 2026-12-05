@@ -111,6 +111,7 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="food" />
           <Stack.Screen name="new-chat" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="water" />
+          <Stack.Screen name="fridge" />
           <Stack.Screen name="sleep" />
           <Stack.Screen name="body" />
           <Stack.Screen name="food-add" options={{ animation: "slide_from_bottom" }} />

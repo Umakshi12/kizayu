@@ -8,6 +8,8 @@ import { runAssignmentReminders } from "../routes/study";
 import { runCalendarSync, runMeetingAlerts, runReminderCalls } from "../routes/meetings";
 import { runRecurringExpenses } from "../routes/expenses";
 import { runOkCheckins } from "../routes/okcheck";
+import { runFridgeReminders } from "../routes/fridge";
+export { runFridgeReminders };
 import { addDays, dueOn } from "../routes/habits";
 
 // Background jobs. Every job takes an injectable `now` and claims its work with an atomic updateMany,
@@ -91,6 +93,7 @@ const JOBS: Array<[string, (now: Date) => Promise<number>]> = [
   ["reminder-calls", runReminderCalls],
   ["recurring-expenses", (now: Date) => runRecurringExpenses(now)],
   ["ok-checkins", runOkCheckins],
+  ["fridge", runFridgeReminders],
 ];
 
 let running = false;

@@ -55,6 +55,9 @@ model User {
   activities    Activity[]
   tzOffsetMin   Int      @default(0)  // minutes behind UTC, as JS getTimezoneOffset() reports (India = -330); set by the app
   nudgeDate     String?              // last local day the evening "still pending" nudge was sent
+  fridgeAmDate  String?              // last local day the morning "eat this today" fridge reminder was sent
+  fridgePmDate  String?              // last local day the evening fridge reminder was sent
+  fridgeItems   FridgeItem[]
   memoryDate    String?              // last local day an "on this day" nudge was sent
   habits        Habit[]
   foodLogs      FoodLog[]
@@ -951,6 +954,23 @@ model SleepLog {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
+}
+
+/// Something in the fridge that should be eaten by a date. Done items stay (eaten or tossed) so the app can show what was saved.
+model FridgeItem {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String
+  emoji     String    @default("🍎")
+  qty       String?   // free text, e.g. "6" or "1 kg"
+  addedOn   String    // "YYYY-MM-DD", the user's local day
+  eatBy     String    // "YYYY-MM-DD"
+  status    String    @default("fresh") // fresh | eaten | tossed
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, eatBy])
 }
 
 /// An emoji reaction on a chat message. One per person per message.
