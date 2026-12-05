@@ -11,15 +11,17 @@ const FAMILY: Record<string, string> = {
   "500": fonts.medium, "600": fonts.semibold, "700": fonts.bold, bold: fonts.bold, "800": fonts.extrabold, "900": fonts.extrabold,
 };
 
-const BASE = 0.9;
+const BIG = 0.9;
 
 function withFont(style: unknown, base: TextStyle): TextStyle {
   const flat = (StyleSheet.flatten(style as TextStyle) ?? {}) as TextStyle;
   // "Large text" (Profile → Appearance) scales every size in the app from this one place.
-  // Everything is drawn a little smaller than it was designed (BASE), never below 11.5 so captions stay readable.
-  const k = textScale() * BASE;
+  // Sizes follow the Material guide: captions 12-14, body 14, list rows and inputs 16, titles 20-22. Only large headings are
+  // drawn smaller than they were designed (BIG); small and medium text keeps its size (15 becomes the 14 body default).
   const raw = flat.fontSize ?? base.fontSize ?? 16;
-  const sized = { fontSize: Math.max(11.5, Math.round(raw * k * 2) / 2), ...(flat.lineHeight ? { lineHeight: Math.round(flat.lineHeight * k) } : {}) };
+  const px = raw >= 18 ? Math.round(raw * BIG * 2) / 2 : raw === 15 ? 14 : Math.max(12, raw);
+  const k = textScale();
+  const sized = { fontSize: Math.round(px * k * 2) / 2, ...(flat.lineHeight ? { lineHeight: Math.round(flat.lineHeight * (px / raw) * k) } : {}) };
   if (flat.fontFamily) return { ...base, ...flat, ...sized };
   const { fontWeight, ...rest } = flat;
   return { ...base, ...rest, ...sized, fontFamily: FAMILY[String(fontWeight ?? "400")] ?? fonts.regular };
