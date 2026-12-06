@@ -1637,6 +1637,9 @@ async function main() {
   check("a voice note can't be absurdly long", (await call("POST", `/circles/${hub.id}/messages`, kid, { audioUrl: voiceUp.data.url, audioSec: 9999 })).status === 400);
   check("deleting a voice note works", (await call("DELETE", `/messages/${vm.data.id}`, kid)).status === 204);
 
+  const bigUp = await call("POST", "/uploads", kid, { data: "A".repeat(13_000_000), ext: "jpg" });
+  check("a file over the limit gets a clear 'too large' answer, not a crash", bigUp.status === 413 && /too large/.test(bigUp.data?.error ?? ""), bigUp.status);
+  check("a broken request body is a 400, not a crash", (await fetch(base + "/food", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${kid}` }, body: "{not json" })).status === 400);
   // ---- Files kept in the database when there is no cloud bucket ----
   section = "files";
   process.env.FILES_IN_DB = "1";

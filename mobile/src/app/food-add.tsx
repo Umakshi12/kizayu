@@ -3,7 +3,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } fr
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { post } from "../api";
+import { post, UPLOAD_TIMEOUT_MS } from "../api";
 import { showAlert, showError } from "../alert";
 import { haptic } from "../haptics";
 import { pickPhotoBase64 } from "../media";
@@ -33,7 +33,7 @@ export default function FoodAdd() {
     mutationFn: async (src: "camera" | "library") => {
       const data = await pickPhotoBase64(src);
       if (data) setPhoto(`data:image/jpeg;base64,${data}`);
-      return data ? post<FoodScan>("/food/scan", { data }) : null;
+      return data ? post<FoodScan>("/food/scan", { data }, UPLOAD_TIMEOUT_MS) : null;
     },
     onSuccess: r => {
       if (!r) return;

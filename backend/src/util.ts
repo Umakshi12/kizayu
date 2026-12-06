@@ -18,6 +18,11 @@ export function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
   if (err instanceof ZodError) return res.status(400).json({ error: err.message });
+  // Body parser errors: a file over the size limit, or a body that isn't valid JSON. These are the sender's problem, not a crash.
+  const e = err as { type?: string; status?: number };
+  if (e?.type === "entity.too.large") return res.status(413).json({ error: "That file is too large to send." });
+  if (e?.type === "entity.parse.failed") return res.status(400).json({ error: "The request couldn't be read." });
+  if (typeof e?.status === "number" && e.status >= 400 && e.status < 500) return res.status(e.status).json({ error: "The request couldn't be read." });
   console.error(err);
   res.status(500).json({ error: "Internal server error" });
 }

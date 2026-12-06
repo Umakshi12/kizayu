@@ -3,7 +3,7 @@ import { Platform, Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder } from "expo-audio";
 import { readAsStringAsync } from "expo-file-system/legacy";
-import { mediaUrl, post } from "../api";
+import { mediaUrl, post, UPLOAD_TIMEOUT_MS } from "../api";
 import { showAlert, showError } from "../alert";
 import { haptic } from "../haptics";
 import { colors, radius } from "../theme";
@@ -68,7 +68,7 @@ export function VoiceRecorder({ onSend, disabled }: { onSend: (url: string, seco
       setBusy(true);
       const data = await toBase64(recorder.uri);
       const ext = Platform.OS === "web" ? "webm" : "m4a";
-      const { url } = await post<{ url: string }>("/uploads/audio", { data, ext });
+      const { url } = await post<{ url: string }>("/uploads/audio", { data, ext }, UPLOAD_TIMEOUT_MS);
       await onSend(url, Math.min(length, 300));
       haptic.success();
     } catch (e) { showError("Couldn't send the voice note", e); }

@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View 
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { del, patch, post } from "../api";
+import { del, patch, post, UPLOAD_TIMEOUT_MS } from "../api";
 import { showAlert, showError } from "../alert";
 import { haptic } from "../haptics";
 import { EXPENSE_CATS, catMeta, inr, localDay } from "../expenseMeta";
@@ -47,7 +47,7 @@ export default function ExpenseAdd() {
   const scan = useMutation({
     mutationFn: async (source: "camera" | "library") => {
       const data = await pickPhotoBase64(source);
-      return data ? post<{ amount: number | null; merchant: string | null; category: ExpenseCategory; found: boolean }>("/expenses/scan", { data }) : null;
+      return data ? post<{ amount: number | null; merchant: string | null; category: ExpenseCategory; found: boolean }>("/expenses/scan", { data }, UPLOAD_TIMEOUT_MS) : null;
     },
     onSuccess: r => {
       if (!r) return;

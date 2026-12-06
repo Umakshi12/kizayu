@@ -30,23 +30,23 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   } finally { clearTimeout(timer); }
   if (res.status === 401 && token) onUnauthorized?.();
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`);
+  // Proxies (Render, phone carriers) can answer with an HTML page instead of JSON, e.g. when the server is waking up.
+  let data: { error?: string } | null = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? (res.status === 413 ? "That file is too large to send." : res.status >= 500 ? "The server had a problem. Please try again in a minute." : `Request failed (${res.status})`));
+  if (text && data === null) throw new ApiError(res.status, "The server sent an unexpected answer. Please try again.");
   return data as T;
 }
 
 export const get = <T,>(path: string, timeoutMs?: number) => api<T>("GET", path, undefined, timeoutMs);
-export const post = <T,>(path: string, body?: unknown) => api<T>("POST", path, body ?? {});
+export const post = <T,>(path: string, body?: unknown, timeoutMs?: number) => api<T>("POST", path, body ?? {}, timeoutMs);
+/** Photos and voice notes take longer to send over mobile data, and a waking server can add half a minute. */
+export const UPLOAD_TIMEOUT_MS = 120_000;
 export const put = <T,>(path: string, body?: unknown) => api<T>("PUT", path, body ?? {});
 export const patch = <T,>(path: string, body?: unknown) => api<T>("PATCH", path, body ?? {});
 export const del = (path: string) => api<null>("DELETE", path);
 
 /** Upload a local image (base64 from expo-image-picker) and get back a public URL. */
-export async function uploadImage(base64: string, uri: string): Promise<string> {
-  const ext = (uri.split("?")[0].split(".").pop() ?? "jpg").toLowerCase();
-  const r = await post<{ url: string }>("/uploads", { data: base64, ext: ["jpg", "jpeg", "png", "webp", "heic"].includes(ext) ? ext : "jpg" });
-  return r.url;
-}
 
 /** Image URLs from the server may be relative (e.g. "/uploads/x.png"); resolve them against the API host. */
 export const mediaUrl = (u: string | null | undefined): string | undefined =>
