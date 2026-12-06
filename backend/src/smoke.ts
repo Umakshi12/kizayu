@@ -1637,6 +1637,18 @@ async function main() {
   check("a voice note can't be absurdly long", (await call("POST", `/circles/${hub.id}/messages`, kid, { audioUrl: voiceUp.data.url, audioSec: 9999 })).status === 400);
   check("deleting a voice note works", (await call("DELETE", `/messages/${vm.data.id}`, kid)).status === 204);
 
+  // ---- Files kept in the database when there is no cloud bucket ----
+  section = "files";
+  process.env.FILES_IN_DB = "1";
+  const dbUp = await call("POST", "/uploads/audio", kid, { data: m4a, ext: "m4a" });
+  check("without a bucket the file URL points at /files", dbUp.status === 201 && /\/files\/[0-9a-f-]{36}\.m4a$/.test(dbUp.data.url), dbUp.data);
+  const dbGet = await fetch(dbUp.data.url);
+  const dbBytes = Buffer.from(await dbGet.arrayBuffer());
+  check("it can be read back, with no sign-in, byte for byte", dbGet.status === 200 && dbGet.headers.get("content-type") === "audio/mp4" && dbBytes.equals(Buffer.from(m4a, "base64")));
+  check("a made-up file name is a plain 404", (await fetch(dbUp.data.url.replace(/[0-9a-f-]{36}/, "00000000-0000-0000-0000-000000000000"))).status === 404 && (await fetch(dbUp.data.url.replace(/files\/.*/, "files/..%2Fsecret.m4a"))).status === 404);
+  delete process.env.FILES_IN_DB;
+  await prisma.storedFile.deleteMany({});
+
   // ---- Fridge: eat-by list and reminders ----
   section = "fridge";
   const frNow = new Date("2026-12-05T09:30:00Z"), frDay = "2026-12-05";

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, useWindowDimensions, View } from "react-native";
+import { Logo } from "../components/Logo";
+import { Text } from "../components/Text";
+import { Button } from "../components/ui";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -30,8 +33,20 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, sta
 /** Links a phone shortcut may open (kizayu://sos and friends). */
 const SHORTCUT_LINK = /^[a-z][a-z0-9+.-]*:\/\/\/?(sos|task-add|test-add|expense-add|shortcuts)\/?(\?.*)?$/i;
 
+function Offline({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 28, backgroundColor: colors.bg, gap: 12 }}>
+      <Logo size={64} />
+      <Text style={{ fontSize: 22, fontWeight: "800", textAlign: "center" }}>Can't reach Kizayu</Text>
+      <Text style={{ color: colors.muted, textAlign: "center", lineHeight: 21 }}>You're still signed in. Check your internet connection. We'll keep trying, or you can try now.</Text>
+      <ActivityIndicator color={colors.primary} />
+      <Button title="Try again" onPress={onRetry} style={{ alignSelf: "stretch", marginTop: 8 }} />
+    </View>
+  );
+}
+
 function Navigator({ fontsReady }: { fontsReady: boolean }) {
-  const { user, loading } = useAuth();
+  const { user, loading, offline, retry } = useAuth();
   // A shortcut tapped while signed out lands on sign-in. Remember it and open it once they're in.
   const url = Linking.useURL();
   const pendingLink = useRef<string | null>(null);
@@ -56,6 +71,8 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
       setTimeout(() => router.push(`/${to}` as never), 400);
     }
   }, [ready, user?.id, loaded, prefs.onboarded]);
+  // Signed in on this phone but the server is slow or unreachable: wait here instead of showing sign-in.
+  if (offline && fontsReady) return <Offline onRetry={retry} />;
   if (!ready && !(gaveUp && fontsReady)) return null; // the splash screen stays up until fonts and the session are ready
   return (
     <>

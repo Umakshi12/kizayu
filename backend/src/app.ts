@@ -42,7 +42,7 @@ import { sleepRouter } from "./routes/sleep";
 import { fridgeRouter } from "./routes/fridge";
 import { okRouter } from "./routes/okcheck";
 import { splitRouter } from "./routes/split";
-import { UPLOAD_DIR } from "./services/storage";
+import { UPLOAD_DIR, readStoredFile } from "./services/storage";
 
 export function createApp() {
   const app = express();
@@ -60,6 +60,17 @@ export function createApp() {
   app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d", immutable: true }));
   // A missing/deleted image is a plain 404 (not a sign-in error).
   app.use("/uploads", (req, res, next) => (req.method === "GET" || req.method === "HEAD" ? res.status(404).end() : next()));
+  // Files kept in the database (see StoredFile). Public like /uploads, but the names are random and unguessable.
+  app.get("/files/:name", async (req, res) => {
+    try {
+      const f = await readStoredFile(String(req.params.name));
+      if (!f) { res.status(404).end(); return; }
+      res.setHeader("Content-Type", f.contentType);
+      res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.end(Buffer.from(f.bytes));
+    } catch { res.status(500).end(); }
+  });
   app.use(uploadsRouter); // parses its own larger body, so it's mounted before the 1mb parser
   app.use(express.json({ limit: "1mb" }));
 

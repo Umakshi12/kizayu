@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { IS_PROD, S3 } from "../config";
+import { prisma } from "../db";
 
 // Tests set UPLOAD_DIR so their images never land in the app's uploads folder.
 export const UPLOAD_DIR = path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? "uploads");
@@ -22,7 +23,12 @@ export async function saveBinary(buf: Buffer, ext: string, contentType: string, 
     const base = S3.publicUrl ?? `https://${S3.bucket}.s3.${S3.region}.amazonaws.com`;
     return `${base.replace(/\/$/, "")}/${key}`;
   }
-  if (IS_PROD) console.warn("[storage] S3_BUCKET is not set: saving uploads to local disk, which is not durable in production");
+  // No bucket: in production keep the file in the database (it survives deploys); locally and in tests use the uploads folder.
+  if (IS_PROD || process.env.FILES_IN_DB === "1") {
+    const id = crypto.randomUUID();
+    await prisma.storedFile.create({ data: { id, ext, contentType, bytes: new Uint8Array(buf) } });
+    return `${localBaseUrl}/files/${id}.${ext}`;
+  }
   const name = path.basename(key);
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   await fs.promises.writeFile(path.join(UPLOAD_DIR, name), buf);
@@ -37,4 +43,11 @@ export function looksLikeImage(buf: Buffer): boolean {
   const webp = buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP";
   const heic = buf.subarray(4, 8).toString() === "ftyp";
   return jpg || png || webp || heic;
+}
+
+/** Reads a file saved by saveBinary into the database. `name` is "<uuid>.<ext>". */
+export async function readStoredFile(name: string) {
+  const m = /^([0-9a-f-]{36})\.([a-z0-9]{2,5})$/.exec(name);
+  if (!m) return null;
+  return prisma.storedFile.findUnique({ where: { id: m[1] } });
 }

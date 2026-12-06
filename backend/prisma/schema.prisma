@@ -973,6 +973,16 @@ model FridgeItem {
   @@index([userId, status, eatBy])
 }
 
+/// An uploaded photo, voice note or clip kept in the database. Used when no cloud bucket (S3_BUCKET) is set, because the server's
+/// own disk is wiped on every deploy. Served publicly at /files/<id>.<ext>; the id is random and unguessable.
+model StoredFile {
+  id          String   @id
+  ext         String
+  contentType String
+  bytes       Bytes
+  createdAt   DateTime @default(now())
+}
+
 /// An emoji reaction on a chat message. One per person per message.
 model Reaction {
   id        String   @id @default(cuid())
